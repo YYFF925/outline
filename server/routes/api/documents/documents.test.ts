@@ -7121,6 +7121,64 @@ describe("#documents.update", () => {
     expect(body.data.preferences).toBe(null);
   });
 
+  describe("summary", () => {
+    it("should set, preserve, and clear document summary without changing empty presenter output", async () => {
+      const user = await buildUser();
+      const document = await buildDocument({
+        userId: user.id,
+        teamId: user.teamId,
+      });
+
+      const setRes = await server.post("/api/documents.update", user, {
+        body: {
+          id: document.id,
+          summary: "  Independent summary  ",
+        },
+      });
+      const setBody = await setRes.json();
+      expect(setRes.status).toEqual(200);
+      expect(setBody.data.summary).toBe("Independent summary");
+
+      const keepRes = await server.post("/api/documents.update", user, {
+        body: {
+          id: document.id,
+          title: "New title only",
+        },
+      });
+      const keepBody = await keepRes.json();
+      expect(keepRes.status).toEqual(200);
+      expect(keepBody.data.summary).toBe("Independent summary");
+
+      const clearRes = await server.post("/api/documents.update", user, {
+        body: {
+          id: document.id,
+          summary: null,
+        },
+      });
+      const clearBody = await clearRes.json();
+      expect(clearRes.status).toEqual(200);
+      expect(clearBody.data.summary).toBeUndefined();
+      await document.reload();
+      expect(document.summary).toBeNull();
+    });
+
+    it("should reject summary exceeding maxSummaryLength", async () => {
+      const user = await buildUser();
+      const document = await buildDocument({
+        userId: user.id,
+        teamId: user.teamId,
+      });
+
+      const res = await server.post("/api/documents.update", user, {
+        body: {
+          id: document.id,
+          summary: "a".repeat(DocumentValidation.maxSummaryLength + 1),
+        },
+      });
+      expect(res.status).toEqual(400);
+    });
+  });
+
   it("should update document preferences", async () => {
     const user = await buildUser();
     const document = await buildDocument({

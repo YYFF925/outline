@@ -10,6 +10,8 @@ type Props = {
   document: Document;
   /** The new title */
   title?: string;
+  /** The independent summary */
+  summary?: string | null;
   /** The document icon */
   icon?: string | null;
   /** The document icon's color */
@@ -52,6 +54,7 @@ export default async function documentUpdater(
   {
     document,
     title,
+    summary,
     icon,
     color,
     text,
@@ -74,6 +77,7 @@ export default async function documentUpdater(
 
   document.fill({
     title: title?.trim(),
+    summary: summary === "" ? null : summary,
     icon,
     color,
     editorVersion: editorVersion || undefined,

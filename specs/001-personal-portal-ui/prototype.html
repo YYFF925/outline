@@ -1,0 +1,2532 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Fei Wiki</title>
+  <script src="https://www.gstatic.com/antigravity/web/dev/tailwindcss.min.js"></script>
+  <style>
+    * { box-sizing: border-box; }
+    html, body { height: 100%; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+    }
+    [hidden] { display: none !important; }
+
+    .scroll-thin::-webkit-scrollbar { width: 8px; height: 8px; }
+    .scroll-thin::-webkit-scrollbar-thumb { background: var(--border); border-radius: 9999px; border: 2px solid transparent; background-clip: content-box; }
+    .chip-scroll::-webkit-scrollbar { display: none; }
+    .chip-scroll { scrollbar-width: none; }
+
+    .soft-hover:hover { background: color-mix(in srgb, var(--foreground) 5%, transparent); color: var(--foreground); }
+    .soft-active { background: color-mix(in srgb, var(--foreground) 8%, transparent); color: var(--foreground); }
+    .bar-active::before {
+      content: ""; position: absolute; left: 0; top: 7px; bottom: 7px; width: 2px;
+      border-radius: 2px; background: var(--primary);
+    }
+
+    .icon-btn {
+      width: 28px; height: 28px; display: inline-flex; align-items: center; justify-content: center;
+      border-radius: 6px; color: var(--muted-foreground); cursor: pointer; flex-shrink: 0;
+      transition: background-color .15s, color .15s;
+    }
+    .icon-btn:hover { background: color-mix(in srgb, var(--foreground) 7%, transparent); color: var(--foreground); }
+    .icon-btn.is-on { color: var(--foreground); }
+    .icon-btn svg { width: 16px; height: 16px; }
+    .icon-btn.sm { width: 22px; height: 22px; }
+    .icon-btn.sm svg { width: 13px; height: 13px; }
+    .ico { display: inline-flex; }
+    .ico svg { width: 100%; height: 100%; }
+
+    .btn {
+      display: inline-flex; align-items: center; gap: 6px; height: 32px; padding: 0 12px;
+      border-radius: 7px; border: 1px solid var(--border); background: var(--card);
+      font-size: 13px; font-weight: 500; color: var(--foreground); cursor: pointer; white-space: nowrap;
+      transition: border-color .15s;
+    }
+    .btn:hover { border-color: color-mix(in srgb, var(--primary) 50%, var(--border)); }
+    .btn-primary { background: var(--primary); border-color: var(--primary); color: var(--primary-foreground); }
+    .btn-primary:hover { opacity: .92; }
+    .btn-danger { background: #dc2626; border-color: #dc2626; color: #fff; }
+
+    .crumb { color: var(--muted-foreground); cursor: pointer; transition: color .15s; }
+    .crumb:hover { color: var(--link); text-decoration: underline; text-underline-offset: 4px; }
+    .crumb-sep { color: var(--muted-foreground); opacity: .45; }
+    .crumb-current { color: var(--foreground); font-weight: 500; }
+
+    #subbar { max-height: 44px; transition: max-height .2s ease, opacity .2s ease; overflow: hidden; }
+    #subbar.subbar-hidden { max-height: 0; opacity: 0; border-bottom-color: transparent; }
+
+    .card { transition: border-color .15s, box-shadow .15s; }
+    .card:hover {
+      border-color: color-mix(in srgb, var(--primary) 40%, var(--border));
+      box-shadow: 0 2px 12px rgba(15, 23, 42, .05);
+    }
+
+    .drop-line { box-shadow: inset 0 2px 0 var(--primary); }
+    .drop-after { box-shadow: inset 0 -2px 0 var(--primary); }
+    .drop-ring { box-shadow: 0 0 0 2px var(--primary); }
+
+    /* ---------- 阅读区：贴近 Outline 编辑器排版 ---------- */
+    .doc-wrap { max-width: 46em; margin: 0 auto; padding: 44px 48px 140px; }
+    .doc-wrap.full { max-width: none; }
+    #doc-title {
+      font-size: 2.15em; font-weight: 700; line-height: 1.25; letter-spacing: -0.01em;
+      outline: none; word-break: break-word;
+    }
+    #doc-title:empty::before { content: attr(data-placeholder); color: var(--placeholder); }
+    #doc-body { outline: none; min-height: 6em; }
+    #doc-body:empty::before { content: "输入正文，或键入 / 插入内容…"; color: var(--placeholder); }
+    .doc-prose { font-size: 16px; line-height: 1.75; color: var(--foreground); word-break: break-word; }
+    .doc-prose p { margin: 0.55em 0; }
+    .doc-prose h2 { font-size: 1.45em; font-weight: 600; line-height: 1.35; margin: 1.6em 0 0.45em; scroll-margin-top: 24px; }
+    .doc-prose h3 { font-size: 1.18em; font-weight: 600; line-height: 1.4; margin: 1.3em 0 0.35em; scroll-margin-top: 24px; }
+    .doc-prose ul, .doc-prose ol { margin: 0.5em 0; padding-left: 1.5em; }
+    .doc-prose ul { list-style: disc; }
+    .doc-prose ol { list-style: decimal; }
+    .doc-prose li { margin: 0.2em 0; }
+    .doc-prose blockquote { margin: 0.8em 0; padding-left: 1em; border-left: 3px solid var(--border); color: var(--muted-foreground); }
+    .doc-prose hr { border: none; border-top: 1px solid var(--border); margin: 1.6em 0; }
+    .doc-prose code {
+      font-family: "SF Mono", Menlo, Consolas, monospace; font-size: 0.86em;
+      background: var(--accent); padding: 0.15em 0.4em; border-radius: 4px;
+    }
+    .doc-prose pre {
+      margin: 0.9em 0; padding: 12px 16px; border-radius: 8px; border: 1px solid var(--border);
+      background: var(--card); overflow-x: auto; font-size: 13.5px; line-height: 1.6;
+    }
+    .doc-prose pre code { background: none; padding: 0; font-size: inherit; color: var(--code-foreground); }
+    .doc-prose table { width: 100%; border-collapse: collapse; margin: 1em 0; font-size: 0.93em; }
+    .doc-prose th, .doc-prose td { border: 1px solid var(--border); padding: 8px 12px; text-align: left; vertical-align: top; }
+    .doc-prose th { background: var(--card); font-weight: 600; }
+    .doc-prose a.doc-link {
+      color: var(--link); cursor: pointer; text-decoration: underline;
+      text-decoration-color: color-mix(in srgb, var(--link) 35%, transparent); text-underline-offset: 3px;
+    }
+    .doc-prose a.doc-link:hover { text-decoration-color: var(--link); }
+
+    .toc-item {
+      position: relative; display: block; padding-top: 4px; padding-bottom: 4px; padding-right: 8px;
+      font-size: 13px; line-height: 1.45; color: var(--muted-foreground); border-radius: 5px; cursor: pointer;
+      overflow: hidden; text-overflow: ellipsis; white-space: nowrap; transition: color .15s;
+    }
+    .toc-item:hover { color: var(--foreground); }
+    .toc-item.active { color: var(--foreground); font-weight: 500; }
+    .toc-item.active::before {
+      content: ""; position: absolute; left: 0; top: 6px; bottom: 6px; width: 2px; border-radius: 2px; background: var(--primary);
+    }
+
+    #popover {
+      position: fixed; z-index: 70; min-width: 196px; max-width: 300px; padding: 4px;
+      border-radius: 10px; border: 1px solid var(--border); background: var(--card);
+      box-shadow: 0 10px 30px rgba(0, 0, 0, .14);
+    }
+    .pop-item {
+      display: flex; width: 100%; align-items: center; gap: 10px; padding: 6px 10px; font-size: 13px;
+      border-radius: 6px; text-align: left; cursor: pointer; color: var(--foreground);
+    }
+    .pop-item.pop-active { background: color-mix(in srgb, var(--foreground) 7%, transparent); }
+    .pop-danger { color: #ef4444; }
+    .pop-hint { color: var(--muted-foreground); font-size: 12px; }
+    .pop-div { height: 1px; background: var(--border); margin: 4px 2px; }
+
+    .pal-item { display: flex; align-items: flex-start; gap: 12px; padding: 9px 12px; border-radius: 8px; cursor: pointer; }
+    .pal-item.active { background: color-mix(in srgb, var(--foreground) 7%, transparent); }
+    mark { background: color-mix(in srgb, #facc15 45%, transparent); color: inherit; border-radius: 2px; padding: 0 1px; }
+
+    #preview-card {
+      position: fixed; z-index: 65; width: 340px; padding: 14px 16px; border-radius: 10px;
+      border: 1px solid var(--border); background: var(--card); box-shadow: 0 12px 32px rgba(0, 0, 0, .14);
+    }
+    #sel-toolbar {
+      position: fixed; z-index: 66; display: flex; gap: 2px; padding: 4px; border-radius: 8px;
+      background: #1f2937; color: #f9fafb; box-shadow: 0 8px 24px rgba(0, 0, 0, .2);
+    }
+    #sel-toolbar button { min-width: 28px; height: 28px; padding: 0 7px; font-size: 13px; border-radius: 5px; cursor: pointer; }
+    #sel-toolbar button:hover { background: rgba(255, 255, 255, .14); }
+    #sel-toolbar .sep { width: 1px; margin: 5px 3px; background: rgba(255, 255, 255, .2); }
+    #heading-anchor {
+      position: fixed; z-index: 40; width: 22px; height: 22px; border-radius: 5px; font-size: 14px;
+      color: var(--muted-foreground); display: flex; align-items: center; justify-content: center; cursor: pointer;
+    }
+    #heading-anchor:hover { color: var(--link); background: color-mix(in srgb, var(--foreground) 6%, transparent); }
+
+    .resizer { position: absolute; top: 0; right: -3px; width: 6px; height: 100%; cursor: col-resize; z-index: 5; }
+    .resizer:hover { background: color-mix(in srgb, var(--primary) 35%, transparent); }
+    body.resizing { cursor: col-resize; user-select: none; }
+
+    @media (max-width: 767px) {
+      .doc-wrap { padding: 28px 20px 100px; }
+    }
+
+    kbd {
+      font-family: inherit; font-size: 11px; padding: 1px 6px; border-radius: 4px;
+      border: 1px solid var(--border); background: var(--accent); color: var(--muted-foreground);
+    }
+  </style>
+</head>
+<body class="bg-[var(--background)] text-[var(--foreground)] antialiased">
+  <div id="app" class="flex flex-col h-screen overflow-hidden">
+    <header class="shrink-0 border-b border-[var(--border)] bg-[var(--card)]">
+      <div class="flex items-center justify-between gap-2 sm:gap-3 px-3 h-12">
+        <div class="flex items-center gap-2 min-w-0 flex-1">
+          <a href="#/" onclick="event.preventDefault(); navigateHome()" class="flex items-center gap-2 shrink-0 px-2 h-8 rounded-md soft-hover cursor-pointer">
+            <span class="w-6 h-6 rounded-md bg-[var(--primary)] text-[var(--primary-foreground)] flex items-center justify-center text-xs font-bold">F</span>
+            <span class="font-semibold text-sm tracking-tight">Fei Wiki</span>
+          </a>
+          <span class="h-4 w-px bg-[var(--border)] shrink-0 mx-1"></span>
+          <nav id="domain-nav" class="flex items-center gap-1 overflow-x-auto chip-scroll"></nav>
+        </div>
+        <div class="flex items-center gap-2 shrink-0">
+          <button onclick="openPalette()" class="flex items-center justify-center sm:justify-start gap-2 h-8 px-2 sm:pl-2.5 sm:pr-1.5 rounded-md border border-[var(--border)] bg-[var(--background)] text-[var(--muted-foreground)] hover:text-[var(--foreground)] text-[13px] cursor-pointer sm:w-44 md:w-56">
+            <span class="ico w-3.5 h-3.5" id="search-ico"></span>
+            <span class="hidden sm:inline flex-1 text-left">搜索</span>
+            <kbd class="hidden sm:inline">⌘K</kbd>
+          </button>
+          <button id="avatar-btn" onclick="openAvatarMenu(event)" class="w-8 h-8 rounded-full bg-[var(--primary)] text-[var(--primary-foreground)] flex items-center justify-center text-xs font-medium cursor-pointer">F</button>
+        </div>
+      </div>
+    </header>
+    <div id="subbar" class="shrink-0 border-b border-[var(--border)] bg-[var(--background)]"></div>
+    <main id="workspace" class="flex-1 flex min-h-0"></main>
+  </div>
+
+  <div id="palette" hidden class="fixed inset-0 z-50 bg-black/40 flex items-start justify-center pt-[12vh] px-4" onmousedown="if (event.target === this) closePalette()">
+    <div class="w-full max-w-2xl rounded-xl border border-[var(--border)] bg-[var(--card)] shadow-2xl overflow-hidden">
+      <div class="flex items-center gap-3 px-4 h-12 border-b border-[var(--border)]">
+        <span class="ico w-4 h-4 text-[var(--muted-foreground)]" id="palette-ico"></span>
+        <input id="palette-input" autocomplete="off" class="flex-1 bg-transparent text-[15px] text-[var(--foreground)] placeholder-[var(--placeholder)] outline-none"
+          oninput="PAL.q = this.value; PAL.active = 0; renderPalette()" onkeydown="paletteKey(event)" />
+        <kbd>ESC</kbd>
+      </div>
+      <div id="palette-list" class="max-h-[60vh] overflow-y-auto p-2 scroll-thin"></div>
+    </div>
+  </div>
+
+  <div id="modal-root"></div>
+  <div id="popover" hidden></div>
+  <div id="preview-card" hidden></div>
+  <div id="sel-toolbar" hidden>
+    <button onmousedown="event.preventDefault(); fmt('bold')" title="加粗 ⌘B"><b>B</b></button>
+    <button onmousedown="event.preventDefault(); fmt('italic')" title="斜体 ⌘I"><i>I</i></button>
+    <button onmousedown="event.preventDefault(); fmt('strikeThrough')" title="删除线"><s>S</s></button>
+    <button onmousedown="event.preventDefault(); fmt('code')" title="行内代码">&lt;/&gt;</button>
+    <span class="sep"></span>
+    <button onmousedown="event.preventDefault(); fmt('h2')" title="标题">H</button>
+    <button onmousedown="event.preventDefault(); fmt('quote')" title="引用">❝</button>
+    <span class="sep"></span>
+    <button onmousedown="event.preventDefault(); fmt('link')" title="链接到文档">链接</button>
+  </div>
+  <button id="heading-anchor" hidden onmouseenter="clearTimeout(anchorTimer)" onclick="copyHeadingLink()" title="复制标题链接">#</button>
+  <div id="toast" class="fixed bottom-5 right-5 z-[80] px-3.5 py-2 rounded-lg border border-[var(--border)] bg-[var(--card)] text-[13px] shadow-lg transition-opacity duration-200 opacity-0 pointer-events-none"></div>
+
+  <script>
+    // 外部浏览器直接打开时（无宿主注入 CSS 变量），启用独立主题变量
+    (function initStandaloneTheme() {
+      if (getComputedStyle(document.documentElement).getPropertyValue("--background").trim()) return;
+      const style = document.createElement("style");
+      style.textContent = `
+        :root {
+          --background: #ffffff; --content: #ffffff; --card: #f8fafc; --sidebar: #f6f7f9;
+          --border: #e5e7eb; --card-border: #eef0f3; --foreground: #111827; --muted-foreground: #6b7280;
+          --placeholder: #9ca3af; --code-foreground: #1f2937; --primary: #2563eb; --primary-foreground: #ffffff;
+          --accent: #f1f3f6; --link: #2563eb;
+        }
+        html.dark {
+          --background: #0f1115; --content: #111318; --card: #171a21; --sidebar: #13161b;
+          --border: #262b35; --card-border: #1e232c; --foreground: #e5e7eb; --muted-foreground: #9ca3af;
+          --placeholder: #6b7280; --code-foreground: #d1d5db; --primary: #3b82f6; --primary-foreground: #ffffff;
+          --accent: #20242d; --link: #60a5fa;
+        }
+      `;
+      document.head.appendChild(style);
+      if (window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches) {
+        document.documentElement.classList.add("dark");
+      }
+    })();
+  </script>
+  <script>
+    // =========================================================================
+    // 数据：Collection → 领域；第 1 层文档 → 分类（desc 取自分类文档正文）；
+    // 第 2 层文档 → 知识单元（自身正文即单元首页，summary 为独立简介）；第 3 层起 → 单元内部树
+    // 正文内联语法：[[docId|文字]] 为内部链接，`code` 为行内代码
+    // =========================================================================
+    const DATA = {
+      domains: [
+        {
+          id: "opensource", name: "开源项目", icon: "📦", desc: "常用开源框架、Agent 工具链与基础设施实践",
+          categories: [
+            {
+              id: "agent-tools", name: "Agent 与自动化", desc: "让智能体可复用、能操作真实环境的技能与工具链。",
+              units: [
+                {
+                  id: "skill", title: "Skill", updatedAt: "7 分钟前",
+                  summary: "智能体可复用技能库的维护规范、浏览器直控与自动化操作说明。",
+                  blocks: [
+                    { type: "p", text: "Skill 是智能体的可复用能力单元。这里记录技能库的组织方式、发布流程，以及浏览器自动化等常用技能的使用经验。" },
+                    { type: "h2", text: "从哪里开始" },
+                    { type: "ul", items: [
+                      "第一次接触：先读 [[skill-manager|Skill Manager]]，了解目录与发布约定。",
+                      "需要操作网页：直接看 [[browser-auto|浏览器自动化]]。",
+                      "消息与调度：参考 [[hermes|Hermes]]。",
+                    ] },
+                    { type: "h2", text: "约定" },
+                    { type: "p", text: "所有技能的权威定义保存在 NAS 仓库，各 Agent 本地目录只是同步副本，不直接修改。" },
+                  ],
+                  children: [
+                    {
+                      id: "skill-manager", title: "Skill Manager | 技能库维护", updatedAt: "2 天前",
+                      blocks: [
+                        { type: "p", text: "统一管理本地与 NAS 上的 Skill 仓库，确保 Codex、Claude Code 与 Antigravity 共用同一份权威技能定义。" },
+                        { type: "h2", text: "目录组织规范" },
+                        { type: "p", text: "每个 Skill 保持独立目录，包含 `SKILL.md` 主说明、`scripts/` 辅助脚本以及 `references/` 参考文档。" },
+                        { type: "h2", text: "跨平台发布流程" },
+                        { type: "code", text: "# 同步发布到各 Agent 技能目录\n./scripts/sync-skills.sh --target all" },
+                        { type: "h2", text: "版本同步与校验" },
+                        { type: "p", text: "发布前自动校验 YAML frontmatter 与脚本可执行权限，避免不同设备间路径失效。" },
+                      ],
+                      children: [],
+                    },
+                    {
+                      id: "browser-auto", title: "浏览器自动化", updatedAt: "7 分钟前",
+                      blocks: [
+                        { type: "p", text: "让智能体真正操作浏览器的两个技能：ego-browser（ego lite，默认浏览器路径）与 browser-use（基于 CDP 的浏览器直控，也可接管托管云浏览器）。涉及登录的站点，凭据统一通过 [[infisical|Infisical]] 注入。" },
+                        { type: "h2", text: "核心能力对比" },
+                        { type: "table", headers: ["技能", "说明", "上游路径"], rows: [
+                          ["browser-use | 浏览器直控", "通过 CDP 直接驱动浏览器：自动化、抓取、测试、截图，也覆盖托管云浏览器。", "`skills/browser-use`"],
+                          ["ego-browser | ego 浏览器操作", "默认浏览器技能：用 ego lite 打开网页、填表、点击、截图、取正文。", "`skills/ego-browser`"],
+                        ] },
+                        { type: "h2", text: "使用场景选择" },
+                        { type: "h3", text: "复用登录态" },
+                        { type: "p", text: "需要复用本机已登录态（如 NAS、内网管理台、个人后台）时优先使用 [[ego-browser|ego-browser]]，它直接使用当前浏览器会话，无需额外配置凭据。" },
+                        { type: "h3", text: "无头与并发" },
+                        { type: "p", text: "需要高并发隔离或无头抓取时切换 [[browser-use|browser-use]]，每个任务独立的浏览器上下文互不干扰。" },
+                        { type: "h2", text: "常见排障记录" },
+                        { type: "p", text: "最常见的问题是调试端口未就绪或被占用，先确认端口状态：" },
+                        { type: "code", text: "# 检查本地浏览器调试端口是否就绪\nlsof -i :9222" },
+                        { type: "p", text: "端口被旧进程占用时，结束对应进程后重新唤醒即可。" },
+                      ],
+                      children: [
+                        {
+                          id: "ego-browser", title: "ego-browser | ego 浏览器操作", updatedAt: "1 小时前",
+                          blocks: [
+                            { type: "p", text: "ego-browser 是为人机协同设计的 Chromium 自动化方案，可以直接使用你当前已经登录的网站会话。" },
+                            { type: "h2", text: "快速启动" },
+                            { type: "p", text: "无需额外配置凭据，唤醒后即可对当前页面执行点击、填表、截图与 DOM 提取。" },
+                            { type: "h2", text: "常用交互指令" },
+                            { type: "p", text: "支持表单填写、页面滚动、元素等待与控制台网络日志捕获。" },
+                          ],
+                          children: [],
+                        },
+                        {
+                          id: "browser-use", title: "browser-use | 浏览器直控", updatedAt: "3 小时前",
+                          blocks: [
+                            { type: "p", text: "基于 Chrome DevTools Protocol 的结构化浏览器控制工具，适合长流程自动化测试与数据采集。" },
+                            { type: "h2", text: "CDP 连接模式" },
+                            { type: "p", text: "支持本地浏览器实例与远程云端浏览器接管。" },
+                          ],
+                          children: [],
+                        },
+                      ],
+                    },
+                    {
+                      id: "hermes", title: "Hermes", updatedAt: "昨天",
+                      blocks: [
+                        { type: "p", text: "个人多端消息聚合与 Agent 调度守护进程。" },
+                        { type: "h2", text: "部署与消息通道" },
+                        { type: "p", text: "通过 Docker 部署在 NAS 上，统一接入 Telegram 与 Webhook 通知。" },
+                      ],
+                      children: [],
+                    },
+                  ],
+                },
+                {
+                  id: "comfyui", title: "ComfyUI", updatedAt: "3 天前",
+                  summary: "图像生成工作流、自定义节点开发与显存优化参数记录。",
+                  blocks: [
+                    { type: "p", text: "记录常用图像生成工作流与自定义节点开发经验。" },
+                    { type: "p", text: "节点开发从 [[comfy-nodes|自定义节点开发与调试]] 开始。" },
+                  ],
+                  children: [
+                    {
+                      id: "comfy-nodes", title: "自定义节点开发与调试", updatedAt: "3 天前",
+                      blocks: [
+                        { type: "p", text: "记录常用图像工作流与自定义 Python 节点开发规范。" },
+                        { type: "h2", text: "节点注册结构" },
+                        { type: "p", text: "通过 `NODE_CLASS_MAPPINGS` 暴露输入输出类型与执行函数。" },
+                      ],
+                      children: [],
+                    },
+                  ],
+                },
+                {
+                  id: "isaac-lab", title: "Isaac Lab", updatedAt: "5 天前",
+                  summary: "机器人仿真环境搭建、强化学习训练脚本与传感器配置。",
+                  blocks: [{ type: "p", text: "基于 Isaac Sim 的机器人仿真与强化学习训练笔记。" }],
+                  children: [
+                    {
+                      id: "isaac-setup", title: "仿真环境安装与 GPU 驱动", updatedAt: "5 天前",
+                      blocks: [
+                        { type: "p", text: "基于 Isaac Sim 的强化学习训练环境配置笔记。" },
+                        { type: "h2", text: "容器化运行参数" },
+                        { type: "p", text: "需挂载显卡驱动与本地资产缓存目录以缩短启动耗时。" },
+                      ],
+                      children: [],
+                    },
+                  ],
+                },
+              ],
+            },
+            {
+              id: "infra-sec", name: "安全与网络基础设施", desc: "凭据、代理与内网访问等基础设施的部署与排障记录。",
+              units: [
+                {
+                  id: "infisical", title: "Infisical", updatedAt: "4 天前",
+                  summary: "自托管密钥与凭据管理平台，支持跨设备 Machine Identity 注入。",
+                  blocks: [
+                    { type: "p", text: "所有 API Key、NAS 账号与服务 Token 统一托管在自建 Infisical 实例中，禁止明文落盘。" },
+                    { type: "p", text: "具体约定见 [[infisical-guide|密钥与凭据管理规范]]。" },
+                  ],
+                  children: [
+                    {
+                      id: "infisical-guide", title: "密钥与凭据管理规范", updatedAt: "4 天前",
+                      blocks: [
+                        { type: "p", text: "所有 API Key、NAS 账号与服务 Token 统一托管在自建 Infisical 实例中，禁止明文落盘。" },
+                        { type: "h2", text: "目录路径约定" },
+                        { type: "p", text: "按 `/provider/*`、`/service/*`、`/infra/*` 分层组织。" },
+                        { type: "h2", text: "CLI 安全注入" },
+                        { type: "code", text: "python credentials.py run --path /service/gitea -- tea issues list" },
+                      ],
+                      children: [],
+                    },
+                  ],
+                },
+                {
+                  id: "mihomo", title: "Mihomo Docker", updatedAt: "1 周前",
+                  summary: "容器化代理部署指南、分流规则与本地 DNS 劫持排查。",
+                  blocks: [{ type: "p", text: "解决局域网内开发容器、Git 与镜像拉取的透明代理问题。" }],
+                  children: [
+                    {
+                      id: "mihomo-deploy", title: "部署与容器代理使用指南", updatedAt: "1 周前",
+                      blocks: [
+                        { type: "p", text: "解决局域网内开发容器、Git 与镜像拉取的透明代理配置。" },
+                        { type: "h2", text: "Docker Compose 配置" },
+                        { type: "p", text: "使用 host 网络模式配合 tun 设备，确保内网域名直连不走代理。" },
+                      ],
+                      children: [],
+                    },
+                  ],
+                },
+              ],
+            },
+          ],
+        },
+        {
+          id: "ai-dev", name: "AI与开发", icon: "⚡", desc: "AI 编程助手、大模型平台与个人知识工程体系",
+          categories: [
+            {
+              id: "dev-agents", name: "开发工具与 Agent", desc: "日常使用的 AI 编程助手与配置沉淀。",
+              units: [
+                {
+                  id: "codex", title: "Codex", updatedAt: "2 天前",
+                  summary: "Codex CLI 日常使用配置、Subagent 分工与长任务工作流沉淀。",
+                  blocks: [{ type: "p", text: "Codex CLI 的日常配置与工作流。入门先看 [[codex-guide|Codex 使用指南]]。" }],
+                  children: [
+                    {
+                      id: "codex-guide", title: "Codex 使用指南", updatedAt: "2 天前",
+                      blocks: [
+                        { type: "p", text: "总结 Codex 在重构、单测补全与多文件协同修改中的最佳实践。技能定义与其他 Agent 共用，见 [[skill-manager|Skill Manager]]。" },
+                        { type: "h2", text: "沙箱与权限策略" },
+                        { type: "p", text: "日常编码开启 workspace-write，涉及网络查询或容器构建时按需放行。" },
+                        { type: "h2", text: "Subagent 协作" },
+                        { type: "p", text: "将代码调研与实际修改拆分，避免上下文过快膨胀。" },
+                      ],
+                      children: [],
+                    },
+                  ],
+                },
+                {
+                  id: "claude-code", title: "Claude Code", updatedAt: "6 天前",
+                  summary: "Hook 机制、自定义斜杠命令与项目级 AGENTS.md 编写技巧。",
+                  blocks: [{ type: "p", text: "Claude Code 的 Hook、命令与项目约定。" }],
+                  children: [
+                    {
+                      id: "cc-hooks", title: "Hooks 与自动化校验", updatedAt: "6 天前",
+                      blocks: [
+                        { type: "p", text: "利用 Hooks 在代码提交前自动触发格式化与静态检查。" },
+                        { type: "h2", text: "PreToolUse 拦截示例" },
+                        { type: "p", text: "阻止意外写入敏感配置文件或直接修改主干分支。" },
+                      ],
+                      children: [],
+                    },
+                  ],
+                },
+              ],
+            },
+            {
+              id: "knowledge-sys", name: "知识系统", desc: "个人知识库的结构设计与工具改造。",
+              units: [
+                {
+                  id: "outline-custom", title: "Outline 个人化改造", updatedAt: "刚刚",
+                  summary: "用 Outline 作为后端与编辑器内核，融合三层知识门户架构。",
+                  blocks: [
+                    { type: "p", text: "保留 Outline 的编辑器、搜索与反向链接，外层替换为三层知识门户。设计动机见 [[human-first|人类阅读优先原则]]。" },
+                    { type: "h2", text: "文档" },
+                    { type: "ul", items: ["[[outline-mapping|Outline × 门户结构映射方案]]"] },
+                  ],
+                  children: [
+                    {
+                      id: "outline-mapping", title: "Outline × 门户结构映射方案", updatedAt: "刚刚",
+                      blocks: [
+                        { type: "p", text: "保留 Outline 的 ProseMirror 编辑器与搜索能力，外层替换为三层知识门户。核心理念来自 [[hf-1|结构首先服务于人]]。" },
+                        { type: "h2", text: "层级映射关系" },
+                        { type: "table", headers: ["门户概念", "Outline 实体", "界面呈现"], rows: [
+                          ["领域", "Collection（文集）", "顶部领域导航"],
+                          ["分类", "文集第 1 层文档", "领域页左侧分类列表"],
+                          ["知识单元", "第 2 层文档（正文即单元首页）", "卡片墙 / 三栏页"],
+                          ["单元内文档", "第 3 层及以下", "三栏页左侧目录树"],
+                        ] },
+                        { type: "h3", text: "按层级路由" },
+                        { type: "p", text: "搜索结果、内部链接、反向链接都指向文档本身，外壳根据层级决定进入分类页还是三栏页。" },
+                        { type: "h3", text: "单元简介" },
+                        { type: "p", text: "复用文档已有的 `summary` 字段，仅在更新接口上增量开放写入。" },
+                        { type: "h2", text: "编辑器复用边界" },
+                        { type: "p", text: "不改动 `app/editor/` 与 `shared/editor/`，阅读即编辑，浮动工具栏与 / 命令沿用原生能力。" },
+                      ],
+                      children: [],
+                    },
+                  ],
+                },
+              ],
+            },
+          ],
+        },
+        {
+          id: "home-net", name: "家庭网络", icon: "🏠", desc: "软路由、NAS 存储、内网穿透与智能家居拓扑",
+          categories: [
+            {
+              id: "nas-services", name: "NAS 与内网服务", desc: "",
+              units: [
+                {
+                  id: "gitea-nas", title: "Gitea 私有代码库", updatedAt: "1 周前",
+                  summary: "NAS 上的个人代码托管、CI 构建与上游 Fork 长期同步策略。",
+                  blocks: [{ type: "p", text: "NAS 上的个人代码托管与 Fork 同步。" }],
+                  children: [
+                    {
+                      id: "gitea-fork", title: "上游 Fork 长期维护规范", updatedAt: "1 周前",
+                      blocks: [
+                        { type: "p", text: "main 分支保持与官方上游完全一致，所有个人修改进入 custom 分支。典型案例是 [[outline-custom|Outline 个人化改造]]。" },
+                        { type: "h2", text: "双分支约定" },
+                        { type: "p", text: "同步官方时使用 `--ff-only` 更新基线，再 merge 到 custom。" },
+                      ],
+                      children: [],
+                    },
+                  ],
+                },
+              ],
+            },
+          ],
+        },
+        {
+          id: "personal", name: "Personal", icon: "📝", desc: "个人思考、工作方法论与随手记录",
+          categories: [
+            {
+              id: "thinking", name: "认知与工作流", desc: "",
+              units: [
+                {
+                  id: "human-first", title: "人类阅读优先原则", updatedAt: "2 周前",
+                  summary: "为什么知识库应该呈现为知识门户，而不是冰冷的文件浏览器。",
+                  blocks: [{ type: "p", text: "知识库首先是给人读的。" }],
+                  children: [
+                    {
+                      id: "hf-1", title: "结构首先服务于人", updatedAt: "2 周前",
+                      blocks: [
+                        { type: "p", text: "进入一个主题后，人只关心当前主题的目录与本页大纲，不需要看到几百篇无关文档。" },
+                        { type: "h2", text: "减少视觉噪音" },
+                        { type: "p", text: "通过卡片墙承接探索，通过三栏阅读页承接深度阅读与编辑。落地方案见 [[outline-mapping|结构映射方案]]。" },
+                      ],
+                      children: [],
+                    },
+                  ],
+                },
+              ],
+            },
+          ],
+        },
+      ],
+      drafts: [
+        {
+          id: "draft-free-1",
+          title: "随手记：本地知识库语义检索优化想法",
+          updatedAt: "18 分钟前",
+          unitId: null,
+          blocks: [
+            { type: "p", text: "这是一篇尚未决定放入哪个领域的游离草稿。支持直接编辑和页面大纲，整理好后可点击右上角「归类发布」放进目标知识单元。" },
+            { type: "h2", text: "当前痛点" },
+            { type: "p", text: "关键词全文检索对同义词和长句描述召回不足，后续可以考虑结合本地向量索引。" },
+            { type: "h2", text: "候选方案" },
+            { type: "ul", items: ["基于标题 + 摘要先做关键词过滤", "引入轻量级中文分词与同义词表"] },
+          ],
+        },
+        {
+          id: "draft-unit-1",
+          title: "Browser-use 并发踩坑备忘",
+          updatedAt: "2 小时前",
+          unitId: "skill",
+          blocks: [
+            { type: "p", text: "这篇草稿已预先归属于「Skill」知识单元，发布后会自动进入该单元目录树。" },
+            { type: "h2", text: "端口冲突排查" },
+            { type: "p", text: "多实例并发启动时需要显式隔离用户数据目录与调试端口。" },
+          ],
+        },
+      ],
+      archived: [
+        {
+          id: "arch-1",
+          kind: "doc",
+          title: "旧版 Docker Compose 备份方案",
+          pathLabel: "🏠 家庭网络 / NAS 与内网服务 / Gitea 私有代码库",
+          archivedAt: "5 天前",
+          origin: { domainId: "home-net", categoryId: "nas-services", unitId: "gitea-nas", parentId: "gitea-nas" },
+          node: {
+            id: "arch-1-node",
+            title: "旧版 Docker Compose 备份方案",
+            updatedAt: "2 周前",
+            blocks: [{ type: "p", text: "已由新版 Restic 增量备份脚本替代。" }],
+            children: [],
+          },
+        },
+        {
+          id: "arch-2",
+          kind: "unit",
+          title: "2024 年度技术书单",
+          pathLabel: "📝 Personal / 认知与工作流",
+          archivedAt: "2 周前",
+          origin: { domainId: "personal", categoryId: "thinking" },
+          node: {
+            id: "arch-2-node",
+            title: "2024 年度技术书单",
+            summary: "2024 年系统工程与人机交互方向的阅读摘录归档。",
+            updatedAt: "1 个月前",
+            blocks: [{ type: "p", text: "年度书单汇总与精读笔记。" }],
+            children: [],
+          },
+        },
+      ],
+      trash: [],
+    };
+
+    // =========================================================================
+    // 状态
+    // =========================================================================
+    const state = {
+      view: "home", // home | browse | unit | drafts | archive | trash | settings | draft
+      domainId: "opensource",
+      categoryId: "agent-tools",
+      docId: null,
+      draftId: null,
+      showToc: true,
+      sidebarCollapsed: false,
+      mobileDrawer: false,
+      sidebarWidth: 264,
+      subbarHidden: false,
+      expanded: new Set(["browser-auto"]),
+      fullWidth: new Set(),
+      starred: new Set(["browser-auto", "infisical-guide", "skill"]),
+      history: ["browser-auto", "outline-mapping", "codex-guide", "infisical-guide"],
+      prefs: { displayName: "Fei", fullWidthDefault: false },
+      focusTitle: false,
+      focusBody: false,
+    };
+
+    const ICON = {
+      search: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>',
+      plus: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 5v14M5 12h14"/></svg>',
+      chevron: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m9 18 6-6-6-6"/></svg>',
+      dots: '<svg viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="12" r="1.7"/><circle cx="12" cy="12" r="1.7"/><circle cx="19" cy="12" r="1.7"/></svg>',
+      star: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="m12 3.5 2.6 5.3 5.9.9-4.3 4.1 1 5.8L12 16.9l-5.2 2.7 1-5.8-4.3-4.1 5.9-.9z"/></svg>',
+      starFill: '<svg viewBox="0 0 24 24" fill="#f5b301" stroke="#f5b301" stroke-width="1.8" stroke-linejoin="round"><path d="m12 3.5 2.6 5.3 5.9.9-4.3 4.1 1 5.8L12 16.9l-5.2 2.7 1-5.8-4.3-4.1 5.9-.9z"/></svg>',
+      toc: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 6h16M8 12h12M8 18h12"/></svg>',
+      sidebar: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M9 4v16"/></svg>',
+      arrowL: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M19 12H5M11 18l-6-6 6-6"/></svg>',
+      arrowR: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 12h14M13 6l6 6-6 6"/></svg>',
+    };
+    document.getElementById("search-ico").innerHTML = ICON.search;
+    document.getElementById("palette-ico").innerHTML = ICON.search;
+
+    // =========================================================================
+    // 基础工具
+    // =========================================================================
+    const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
+    const isDark = () => document.documentElement.classList.contains("dark");
+
+    function parseAgo(s) {
+      if (!s || s === "刚刚") return 0;
+      let m;
+      if ((m = s.match(/(\d+)\s*分钟/))) return +m[1];
+      if ((m = s.match(/(\d+)\s*小时/))) return m[1] * 60;
+      if (s === "昨天") return 1440;
+      if ((m = s.match(/(\d+)\s*天/))) return m[1] * 1440;
+      if ((m = s.match(/(\d+)\s*周/))) return m[1] * 10080;
+      return 1e9;
+    }
+
+    function inline(text) {
+      return esc(text)
+        .replace(/`([^`]+)`/g, "<code>$1</code>")
+        .replace(/\[\[([\w-]+)\|([^\]]+)\]\]/g, '<a class="doc-link" data-doc="$1">$2</a>');
+    }
+
+    function blocksToHtml(node) {
+      return (node.blocks || []).map((b, i) => {
+        const hid = `${node.id}-h${i}`;
+        if (b.type === "h2") return `<h2 id="${hid}">${inline(b.text)}</h2>`;
+        if (b.type === "h3") return `<h3 id="${hid}">${inline(b.text)}</h3>`;
+        if (b.type === "p") return `<p>${inline(b.text)}</p>`;
+        if (b.type === "ul") return `<ul>${b.items.map((t) => `<li>${inline(t)}</li>`).join("")}</ul>`;
+        if (b.type === "code") return `<pre><code>${esc(b.text)}</code></pre>`;
+        if (b.type === "table") {
+          return `<table><thead><tr>${b.headers.map((h) => `<th>${inline(h)}</th>`).join("")}</tr></thead><tbody>${b.rows
+            .map((r) => `<tr>${r.map((c) => `<td>${inline(c)}</td>`).join("")}</tr>`)
+            .join("")}</tbody></table>`;
+        }
+        return "";
+      }).join("");
+    }
+
+    const docHtml = (node) => node.html ?? blocksToHtml(node);
+
+    function htmlToText(html) {
+      const d = document.createElement("div");
+      d.innerHTML = html;
+      return d.textContent.replace(/\s+/g, " ").trim();
+    }
+
+    // =========================================================================
+    // 索引：所有分类、单元、文档节点按 id 定位，附带所属层级
+    // =========================================================================
+    let INDEX = new Map();
+
+    function buildIndex() {
+      INDEX = new Map();
+      for (const domain of DATA.domains) {
+        for (const category of domain.categories) {
+          INDEX.set(category.id, { kind: "category", domain, category, node: category, depth: 1 });
+          for (const unit of category.units) {
+            INDEX.set(unit.id, { kind: "unit", domain, category, unit, node: unit, parent: null, depth: 2 });
+            const walk = (list, parent, depth) => {
+              for (const n of list) {
+                INDEX.set(n.id, { kind: "doc", domain, category, unit, node: n, parent, depth });
+                walk(n.children || [], n, depth + 1);
+              }
+            };
+            walk(unit.children, unit, 3);
+          }
+        }
+      }
+    }
+
+    const nodeTitle = (e) => (e.kind === "category" ? e.category.name : e.node.title || "未命名文档");
+    const nodeText = (e) => (e.kind === "category" ? e.category.desc || "" : htmlToText(docHtml(e.node)));
+
+    function pathParts(e) {
+      const parts = [`${e.domain.icon} ${e.domain.name}`];
+      if (e.kind !== "category") parts.push(e.category.name);
+      if (e.kind === "doc") parts.push(e.unit.title);
+      return parts;
+    }
+    const pathHtml = (e) => pathParts(e).map(esc).join('<span class="opacity-40 mx-1">/</span>');
+
+    function ancestors(e) {
+      const chain = [];
+      let p = e.parent;
+      while (p) {
+        chain.unshift(p);
+        if (p === e.unit) break;
+        p = INDEX.get(p.id).parent;
+      }
+      return chain;
+    }
+
+    function flattenUnit(unit) {
+      const list = [unit];
+      const walk = (arr) => arr.forEach((n) => { list.push(n); walk(n.children || []); });
+      walk(unit.children);
+      return list;
+    }
+
+    function backlinksOf(node) {
+      const needle = `data-doc="${node.id}"`;
+      return [...INDEX.values()].filter((e) => e.kind !== "category" && e.node !== node && docHtml(e.node).includes(needle));
+    }
+
+    const getDomain = (id = state.domainId) => DATA.domains.find((d) => d.id === id) || DATA.domains[0];
+    const currentCategory = (domain) => domain.categories.find((c) => c.id === state.categoryId) || domain.categories[0] || null;
+    const isMobileScreen = () => window.innerWidth < 768;
+    const getDraft = (id = state.draftId) => DATA.drafts.find((d) => d.id === id) || null;
+
+    // =========================================================================
+    // 导航（任何文档 id 都按层级路由：分类 → 领域页；单元及以下 → 三栏页）
+    // =========================================================================
+    function navigateHome() {
+      state.view = "home";
+      state.mobileDrawer = false;
+      render();
+    }
+
+    function navigateDomain(domainId, categoryId) {
+      const domain = getDomain(domainId);
+      state.view = "browse";
+      state.domainId = domain.id;
+      state.categoryId = categoryId || domain.categories[0]?.id || null;
+      state.mobileDrawer = false;
+      render();
+    }
+
+    function navigateUtility(view) {
+      state.view = view;
+      state.mobileDrawer = false;
+      render();
+    }
+
+    function openDraft(id) {
+      const d = getDraft(id);
+      if (!d) return toast("草稿不存在");
+      state.view = "draft";
+      state.draftId = d.id;
+      state.subbarHidden = false;
+      state.mobileDrawer = false;
+      render();
+    }
+
+    function openNode(id) {
+      buildIndex();
+      const e = INDEX.get(id);
+      if (!e) return toast("文档不存在或已被移除");
+      if (e.kind === "category") return navigateDomain(e.domain.id, e.category.id);
+      state.view = "unit";
+      state.domainId = e.domain.id;
+      state.categoryId = e.category.id;
+      state.docId = id;
+      state.subbarHidden = false;
+      state.mobileDrawer = false;
+      ancestors(e).forEach((n) => state.expanded.add(n.id));
+      state.history = [id, ...state.history.filter((x) => x !== id)].slice(0, 12);
+      render();
+    }
+
+    // =========================================================================
+    // 渲染
+    // =========================================================================
+    function render() {
+      buildIndex();
+      const art = document.getElementById("article");
+      const aside = document.getElementById("unit-aside");
+      const curId = state.view === "draft" ? state.draftId : state.docId;
+      const sameDoc = art && (state.view === "unit" || state.view === "draft") && art.dataset.doc === curId;
+      const keep = { art: sameDoc ? art.scrollTop : 0, aside: aside ? aside.scrollTop : 0 };
+      hidePreview();
+      document.getElementById("sel-toolbar").hidden = true;
+      document.getElementById("heading-anchor").hidden = true;
+      const av = document.getElementById("avatar-btn");
+      if (av) av.textContent = (state.prefs.displayName || "F").slice(0, 1).toUpperCase();
+
+      renderTopbar();
+      renderSubbar();
+      const ws = document.getElementById("workspace");
+      if (state.view === "home") renderHome(ws);
+      else if (state.view === "browse") renderBrowse(ws);
+      else if (state.view === "unit") renderUnit(ws, keep);
+      else if (state.view === "draft") renderDraftDoc(ws, keep);
+      else if (state.view === "drafts") renderDrafts(ws);
+      else if (state.view === "archive") renderArchive(ws);
+      else if (state.view === "trash") renderTrash(ws);
+      else if (state.view === "settings") renderSettings(ws);
+    }
+
+    function renderTopbar() {
+      const nav = document.getElementById("domain-nav");
+      const activeDomainView = state.view === "browse" || state.view === "unit";
+      nav.innerHTML =
+        DATA.domains.map((d) => {
+          const active = activeDomainView && state.domainId === d.id;
+          return `<button onclick="navigateDomain('${d.id}')" oncontextmenu="openDomainMenu(event, '${d.id}')"
+            class="flex items-center gap-1.5 px-2.5 h-8 rounded-md text-[13px] font-medium shrink-0 cursor-pointer transition-colors ${active ? "soft-active" : "text-[var(--muted-foreground)] soft-hover"}">
+            <span>${d.icon}</span><span>${esc(d.name)}</span></button>`;
+        }).join("") +
+        `<button onclick="openDomainForm()" class="icon-btn sm ml-0.5" title="新建领域">${ICON.plus}</button>`;
+    }
+
+    const crumb = (label, js) => `<a href="#" class="crumb truncate" onclick="event.preventDefault(); ${js}">${label}</a>`;
+    const SEP = '<span class="crumb-sep">/</span>';
+    const UTILITY_LABELS = { drafts: "草稿箱", archive: "归档", trash: "回收站", settings: "设置" };
+
+    function renderSubbar() {
+      const bar = document.getElementById("subbar");
+      if (state.view === "home") {
+        bar.hidden = true;
+        return;
+      }
+      bar.hidden = false;
+      bar.classList.toggle("subbar-hidden", (state.view === "unit" || state.view === "draft") && state.subbarHidden);
+
+      let left = "";
+      let right = "";
+      if (state.view === "browse") {
+        const domain = getDomain();
+        const cat = currentCategory(domain);
+        const drawerBtn = `<button class="icon-btn mr-1 md:hidden ${state.mobileDrawer ? "is-on" : ""}" onclick="toggleSidebar()" title="展开分类">${ICON.sidebar}</button>`;
+        left = drawerBtn + [
+          crumb("首页", "navigateHome()"),
+          crumb(`${domain.icon} ${esc(domain.name)}`, `navigateDomain('${domain.id}')`),
+          cat ? `<span class="crumb-current truncate">${esc(cat.name)}</span>` : "",
+        ].filter(Boolean).join(SEP);
+      } else if (state.view === "unit") {
+        const e = INDEX.get(state.docId);
+        const parts = [
+          crumb("首页", "navigateHome()"),
+          crumb(`${e.domain.icon} ${esc(e.domain.name)}`, `navigateDomain('${e.domain.id}')`),
+          crumb(esc(e.category.name), `navigateDomain('${e.domain.id}', '${e.category.id}')`),
+        ];
+        if (e.kind === "unit") {
+          parts.push(`<span class="crumb-current truncate">${esc(e.unit.title)}</span>`);
+        } else {
+          ancestors(e).forEach((n) => parts.push(crumb(esc(n.title || "未命名文档"), `openNode('${n.id}')`)));
+        }
+        const sideOn = isMobileScreen() ? state.mobileDrawer : !state.sidebarCollapsed;
+        left = `<button class="icon-btn mr-1 ${sideOn ? "is-on" : ""}" onclick="toggleSidebar()" title="${sideOn ? "收起侧栏" : "展开侧栏"}（Ctrl .）">${ICON.sidebar}</button>` + parts.join(SEP);
+        const starred = state.starred.has(e.node.id);
+        right = `
+          <span id="save-state" class="text-[12px] text-[var(--muted-foreground)] mr-2 transition-opacity duration-300"></span>
+          <button class="icon-btn" onclick="toggleStar()" title="${starred ? "取消收藏" : "收藏"}">${starred ? ICON.starFill : ICON.star}</button>
+          <button class="icon-btn hidden lg:inline-flex ${state.showToc ? "is-on" : ""}" onclick="toggleToc()" title="${state.showToc ? "隐藏本页目录" : "显示本页目录"}">${ICON.toc}</button>
+          <button class="icon-btn" onclick="openDocMenu(event)" title="更多">${ICON.dots}</button>`;
+      } else if (state.view === "draft") {
+        const d = getDraft();
+        const linkedUnit = d?.unitId ? INDEX.get(d.unitId) : null;
+        const parts = [crumb("首页", "navigateHome()"), crumb("草稿箱", "navigateUtility('drafts')")];
+        if (linkedUnit) {
+          parts.push(crumb(`${linkedUnit.domain.icon} ${esc(linkedUnit.domain.name)}`, `navigateDomain('${linkedUnit.domain.id}')`));
+          parts.push(crumb(esc(linkedUnit.unit.title), `openNode('${linkedUnit.unit.id}')`));
+        } else {
+          parts.push('<span class="crumb-current">未归类草稿</span>');
+        }
+        left = parts.join(SEP);
+        right = `
+          <span id="save-state" class="text-[12px] text-[var(--muted-foreground)] mr-2 transition-opacity duration-300"></span>
+          <button class="btn btn-primary !h-7 !px-2.5 !text-[12px] mr-1" onclick="openPublishDraft('${d?.id}')">${linkedUnit ? "发布到单元" : "归类并发布"}</button>
+          <button class="icon-btn hidden lg:inline-flex ${state.showToc ? "is-on" : ""}" onclick="toggleToc()" title="${state.showToc ? "隐藏本页目录" : "显示本页目录"}">${ICON.toc}</button>
+          <button class="icon-btn" onclick="openDraftMenu(event)" title="更多">${ICON.dots}</button>`;
+      } else {
+        left = [crumb("首页", "navigateHome()"), `<span class="crumb-current">${UTILITY_LABELS[state.view]}</span>`].join(SEP);
+        if (state.view === "drafts") {
+          right = `<button class="btn !h-7 !px-2.5 !text-[12px]" onclick="newDraft()"><span class="ico w-3.5 h-3.5">${ICON.plus}</span>新建草稿</button>`;
+        } else if (state.view === "trash" && DATA.trash.length) {
+          right = `<button class="btn !h-7 !px-2.5 !text-[12px] text-red-500" onclick="emptyTrash()">清空回收站</button>`;
+        }
+      }
+      bar.innerHTML = `<div class="flex items-center justify-between gap-3 px-3 h-11">
+        <div class="flex items-center gap-1.5 min-w-0 text-[13px] whitespace-nowrap overflow-hidden">${left}</div>
+        <div class="flex items-center gap-0.5 shrink-0">${right}</div></div>`;
+    }
+
+    // ---------- 首页 ----------
+    function homeSection(title, inner) {
+      return `<section class="space-y-3"><h2 class="text-[13px] font-semibold text-[var(--muted-foreground)]">${title}</h2>${inner}</section>`;
+    }
+
+    function renderHome(ws) {
+      const docs = [...INDEX.values()].filter((e) => e.kind !== "category");
+      const recent = docs.slice().sort((a, b) => parseAgo(a.node.updatedAt) - parseAgo(b.node.updatedAt)).slice(0, 8);
+      const cont = state.history.map((id) => INDEX.get(id)).filter((e) => e && e.kind !== "category").slice(0, 4);
+      const stars = [...state.starred].map((id) => INDEX.get(id)).filter(Boolean);
+
+      const contHtml = `<div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">${cont.map((e) => `
+        <button onclick="openNode('${e.node.id}')" class="card text-left rounded-xl border border-[var(--border)] bg-[var(--card)] p-4 cursor-pointer flex flex-col gap-2 min-h-[96px]">
+          <div class="text-[14px] font-medium leading-snug line-clamp-2">${esc(nodeTitle(e))}</div>
+          <div class="mt-auto text-[12px] text-[var(--muted-foreground)] truncate">${pathHtml(e)}</div>
+        </button>`).join("")}</div>`;
+
+      const starHtml = `<div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-x-3 gap-y-1">${stars.map((e) => `
+        <button onclick="openNode('${e.node.id}')" class="text-left flex items-center gap-2.5 h-10 px-3 rounded-lg soft-hover cursor-pointer min-w-0">
+          <span class="ico w-3.5 h-3.5 shrink-0">${ICON.starFill}</span>
+          <span class="text-[14px] truncate">${esc(nodeTitle(e))}</span>
+          <span class="text-[12px] text-[var(--muted-foreground)] truncate">${esc(e.kind === "unit" ? e.category.name : e.unit.title)}</span>
+        </button>`).join("")}</div>`;
+
+      const domainHtml = `<div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">${DATA.domains.map((d) => {
+        const n = d.categories.reduce((a, c) => a + c.units.length, 0);
+        return `<button onclick="navigateDomain('${d.id}')" class="card text-left rounded-xl border border-[var(--border)] bg-[var(--card)] p-4 cursor-pointer flex flex-col gap-2">
+          <div class="flex items-center gap-2"><span class="text-lg">${d.icon}</span><span class="font-semibold text-[15px]">${esc(d.name)}</span></div>
+          <p class="text-[13px] text-[var(--muted-foreground)] leading-relaxed line-clamp-2 min-h-[3.25em]">${esc(d.desc)}</p>
+          <div class="text-[12px] text-[var(--muted-foreground)]">${n} 个知识单元</div>
+        </button>`;
+      }).join("")}</div>`;
+
+      const recentHtml = `<div class="rounded-xl border border-[var(--border)] bg-[var(--card)] divide-y divide-[var(--card-border)] overflow-hidden">${recent.map((e) => `
+        <button onclick="openNode('${e.node.id}')" class="w-full text-left px-4 py-3 flex items-center justify-between gap-4 soft-hover cursor-pointer">
+          <div class="min-w-0">
+            <div class="text-[14px] font-medium truncate">${esc(nodeTitle(e))}</div>
+            <div class="text-[12px] text-[var(--muted-foreground)] truncate mt-0.5">${pathHtml(e)}</div>
+          </div>
+          <span class="text-[12px] text-[var(--muted-foreground)] shrink-0">${esc(e.node.updatedAt)}</span>
+        </button>`).join("")}</div>`;
+
+      ws.innerHTML = `<div class="flex-1 overflow-y-auto scroll-thin"><div class="max-w-6xl mx-auto px-8 py-9 space-y-9">
+        ${cont.length ? homeSection("继续阅读", contHtml) : ""}
+        ${stars.length ? homeSection("收藏", starHtml) : ""}
+        ${homeSection("知识领域", domainHtml)}
+        ${homeSection("最近更新", recentHtml)}
+      </div></div>`;
+    }
+
+    // ---------- 领域浏览页 ----------
+    const dndAttrs = (type, id) =>
+      `draggable="true" ondragstart="dragStart(event, '${type}', '${id}')" ondragover="dragOver(event, '${type}', '${id}')" ondragleave="dragLeave(event)" ondrop="dropOn(event, '${type}', '${id}')" ondragend="dragEnd()"`;
+
+    function emptyState(text, btnLabel, js) {
+      return `<div class="flex flex-col items-center justify-center gap-3 py-24 text-[14px] text-[var(--muted-foreground)]">
+        <div>${text}</div><button class="btn" onclick="${js}">${btnLabel}</button></div>`;
+    }
+
+    function closeMobileDrawer() {
+      if (!state.mobileDrawer) return;
+      state.mobileDrawer = false;
+      render();
+    }
+
+    function responsiveAside(innerHtml, extraAttrs = "", desktopHidden = false, desktopWidth = "240px") {
+      const backdrop = state.mobileDrawer
+        ? `<div class="fixed inset-0 z-40 bg-black/40 md:hidden" onclick="closeMobileDrawer()"></div>`
+        : "";
+      const cls = state.mobileDrawer
+        ? "fixed inset-y-0 left-0 z-50 w-[268px] md:w-[var(--aside-w)] shadow-2xl flex md:static md:z-auto md:shadow-none"
+        : desktopHidden
+        ? "hidden"
+        : "hidden md:flex md:w-[var(--aside-w)]";
+      return `${backdrop}<aside ${extraAttrs} style="--aside-w: ${desktopWidth}" class="${cls} shrink-0 border-r border-[var(--border)] bg-[var(--sidebar)] flex-col min-h-0">${innerHtml}</aside>`;
+    }
+
+    function renderBrowse(ws) {
+      const domain = getDomain();
+      const cat = currentCategory(domain);
+
+      const catRows = domain.categories.map((c) => {
+        const active = cat && cat.id === c.id;
+        return `<div ${dndAttrs("cat", c.id)} onclick="navigateDomain('${domain.id}', '${c.id}')"
+          class="group relative flex items-center justify-between gap-2 h-9 pl-3 pr-1.5 rounded-md text-[13.5px] cursor-pointer ${active ? "soft-active bar-active font-medium" : "text-[var(--muted-foreground)] soft-hover"}">
+          <span class="truncate">${esc(c.name)}</span>
+          <span class="w-6 text-center text-[12px] opacity-60 group-hover:hidden">${c.units.length}</span>
+          <button class="icon-btn sm hidden group-hover:inline-flex" onclick="event.stopPropagation(); openCategoryMenu(event, '${c.id}')">${ICON.dots}</button>
+        </div>`;
+      }).join("");
+
+      const asideHtml = responsiveAside(
+        `<div class="flex-1 overflow-y-auto scroll-thin p-2.5">
+          <div class="space-y-0.5">${catRows}</div>
+          <button onclick="openCategoryForm()" class="mt-1 w-full flex items-center gap-2 h-8 px-3 rounded-md text-[13px] text-[var(--muted-foreground)] soft-hover cursor-pointer">
+            <span class="ico w-3.5 h-3.5">${ICON.plus}</span>新建分类</button>
+        </div>`,
+        `data-browse-aside="1"`,
+        false,
+        "240px"
+      );
+
+      let main;
+      if (!cat) {
+        main = emptyState("这个领域还没有分类", "新建分类", "openCategoryForm()");
+      } else {
+        const cards = cat.units.map((u) => `
+          <div ${dndAttrs("unit", u.id)} onclick="openNode('${u.id}')"
+            class="card group relative rounded-xl border border-[var(--border)] bg-[var(--card)] p-4 cursor-pointer flex flex-col gap-2.5">
+            <div class="flex items-start justify-between gap-2">
+              <div class="font-semibold text-[15px] leading-snug">${esc(u.title)}</div>
+              <button class="icon-btn sm -mr-1 opacity-0 group-hover:opacity-100" onclick="event.stopPropagation(); openUnitMenu(event, '${u.id}')" title="更多">${ICON.dots}</button>
+            </div>
+            <p class="flex-1 text-[13px] leading-relaxed text-[var(--muted-foreground)] line-clamp-3 min-h-[4.9em]">${esc(u.summary) || '<span class="opacity-60">暂无简介</span>'}</p>
+            <div class="pt-2.5 border-t border-[var(--card-border)] text-[12px] text-[var(--muted-foreground)]">更新于 ${esc(u.updatedAt)}</div>
+          </div>`).join("");
+        main = `
+          <div class="flex flex-wrap items-end justify-between gap-4 pb-5 border-b border-[var(--border)]">
+            <div class="min-w-0">
+              <h1 class="text-[22px] font-semibold tracking-tight">${esc(cat.name)}</h1>
+              ${cat.desc ? `<p class="mt-1.5 text-[13.5px] text-[var(--muted-foreground)]">${esc(cat.desc)}</p>` : ""}
+            </div>
+            <button class="btn" onclick="openUnitForm()"><span class="ico w-3.5 h-3.5">${ICON.plus}</span>新建知识单元</button>
+          </div>
+          ${cat.units.length
+            ? `<div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-5 gap-4">${cards}</div>`
+            : emptyState("这个分类还没有知识单元", "新建知识单元", "openUnitForm()")}`;
+      }
+
+      ws.innerHTML = `
+        ${asideHtml}
+        <section class="flex-1 min-w-0 overflow-y-auto scroll-thin"><div class="px-5 sm:px-8 py-6 sm:py-7 space-y-6">${main}</div></section>`;
+    }
+
+    // ---------- 知识单元三栏页 & 文档阅读舞台 ----------
+    function renderTree(list, depth) {
+      return list.map((n) => {
+        const has = n.children && n.children.length > 0;
+        const open = state.expanded.has(n.id);
+        const active = state.docId === n.id;
+        return `<div>
+          <div data-node="${n.id}" ${dndAttrs("doc", n.id)} onclick="openNode('${n.id}')"
+            class="group relative flex items-center gap-0.5 h-8 pr-1 rounded-md text-[13.5px] cursor-pointer ${active ? "soft-active bar-active font-medium" : "text-[var(--muted-foreground)] soft-hover"}"
+            style="padding-left: ${16 + depth * 14}px">
+            <span class="t truncate flex-1">${esc(n.title || "未命名文档")}</span>
+            <button class="icon-btn sm opacity-0 group-hover:opacity-100" title="新建子文档" onclick="event.stopPropagation(); newDoc('${n.id}')">${ICON.plus}</button>
+            ${has ? `<button class="icon-btn sm" onclick="event.stopPropagation(); toggleExpand('${n.id}')"><span class="inline-flex transition-transform ${open ? "rotate-90" : ""}">${ICON.chevron}</span></button>` : ""}
+          </div>
+          ${has && open ? renderTree(n.children, depth + 1) : ""}
+        </div>`;
+      }).join("");
+    }
+
+    function renderDocStage(ws, node, { asideHtml = "", metaExtra = "", footer = "", keep }) {
+      const isFull = state.fullWidth.has(node.id) || state.prefs.fullWidthDefault;
+      ws.innerHTML = `
+        ${asideHtml}
+        <article id="article" data-doc="${node.id}" class="flex-1 min-w-0 bg-[var(--content)] overflow-y-auto scroll-thin">
+          <div class="doc-wrap ${isFull ? "full" : ""}">
+            <h1 id="doc-title" contenteditable="true" spellcheck="false" data-placeholder="未命名文档">${esc(node.title)}</h1>
+            <div class="mt-2.5 mb-7 flex flex-wrap items-center gap-2 text-[13px] text-[var(--muted-foreground)]">
+              <span>更新于 <span id="doc-updated">${esc(node.updatedAt)}</span></span>
+              ${metaExtra}
+            </div>
+            <div id="doc-body" class="doc-prose" contenteditable="true" spellcheck="false">${docHtml(node)}</div>
+            ${footer}
+          </div>
+        </article>
+        ${state.showToc ? `
+          <aside class="hidden lg:block w-60 shrink-0 overflow-y-auto scroll-thin px-4 py-11">
+            <div class="text-[12px] font-semibold text-[var(--muted-foreground)] mb-2 px-2.5">本页目录</div>
+            <nav id="toc-nav"></nav>
+          </aside>` : ""}`;
+
+      afterUnitMount(keep);
+    }
+
+    function renderUnit(ws, keep) {
+      const e = INDEX.get(state.docId);
+      if (!e || e.kind === "category") return navigateHome();
+      const { category, unit, node } = e;
+      const siblings = category.units.filter((u) => u !== unit);
+      const isOverview = node === unit;
+
+      const asideInner = `
+        <div class="shrink-0 px-2.5 pt-2.5 pb-1.5 border-b border-[var(--card-border)]">
+          <div onclick="openNode('${unit.id}')" class="group relative flex items-center justify-between gap-2 h-9 pl-2.5 pr-1 rounded-md cursor-pointer ${isOverview ? "soft-active bar-active" : "soft-hover"}">
+            <span id="unit-title" class="font-semibold text-[15.5px] text-[var(--foreground)] tracking-tight truncate">${esc(unit.title)}</span>
+            <button class="icon-btn sm" title="新建文档" onclick="event.stopPropagation(); newDoc('${unit.id}')">${ICON.plus}</button>
+          </div>
+        </div>
+        <div class="flex-1 overflow-y-auto scroll-thin px-2.5 pt-1.5 pb-3 space-y-px">
+          ${renderTree(unit.children, 0)}
+        </div>
+        ${siblings.length ? `
+          <div class="shrink-0 max-h-[34%] overflow-y-auto scroll-thin px-2.5 py-3 border-t border-[var(--card-border)]">
+            <div class="px-2.5 pb-1.5 text-[12px] text-[var(--muted-foreground)]">同属「${esc(category.name)}」</div>
+            ${siblings.map((s) => `<button onclick="openNode('${s.id}')" class="w-full text-left h-8 px-2.5 rounded-md text-[13px] text-[var(--muted-foreground)] soft-hover truncate cursor-pointer">${esc(s.title)}</button>`).join("")}
+          </div>` : ""}
+        <div class="resizer hidden md:block" onmousedown="startResize(event)"></div>`;
+
+      const asideHtml = responsiveAside(
+        asideInner,
+        `id="unit-aside"`,
+        state.sidebarCollapsed,
+        `${state.sidebarWidth}px`
+      );
+
+      const flat = flattenUnit(unit);
+      const idx = flat.indexOf(node);
+      const prev = flat[idx - 1];
+      const next = flat[idx + 1];
+      const refs = backlinksOf(node);
+      const kids = node.children || [];
+
+      const footer = `
+        ${kids.length ? `
+          <section class="mt-14">
+            <h4 class="text-[13px] font-semibold text-[var(--muted-foreground)] mb-3">下级文档</h4>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">${kids.map((c) => `
+              <button onclick="openNode('${c.id}')" class="card text-left px-4 py-3 rounded-lg border border-[var(--border)] bg-[var(--card)] flex items-center justify-between gap-3 cursor-pointer">
+                <span class="text-[14px] font-medium truncate">${esc(c.title || "未命名文档")}</span>
+                <span class="text-[12px] text-[var(--muted-foreground)] shrink-0">${esc(c.updatedAt)}</span>
+              </button>`).join("")}</div>
+          </section>` : ""}
+        ${refs.length ? `
+          <section class="mt-12">
+            <h4 class="text-[13px] font-semibold text-[var(--muted-foreground)] mb-2">被引用</h4>
+            <div class="-mx-3">${refs.map((r) => `
+              <button onclick="openNode('${r.node.id}')" class="w-full text-left px-3 py-2.5 rounded-lg soft-hover cursor-pointer">
+                <div class="text-[14px] font-medium">${esc(nodeTitle(r))}</div>
+                <div class="text-[12px] text-[var(--muted-foreground)] mt-0.5">${pathHtml(r)}</div>
+              </button>`).join("")}</div>
+          </section>` : ""}
+        ${prev || next ? `
+          <nav class="mt-12 pt-6 border-t border-[var(--border)] grid grid-cols-2 gap-3">
+            ${prev ? `<button onclick="openNode('${prev.id}')" class="card text-left px-4 py-3 rounded-lg border border-[var(--border)] cursor-pointer">
+              <div class="flex items-center gap-1 text-[12px] text-[var(--muted-foreground)]"><span class="ico w-3 h-3">${ICON.arrowL}</span>上一篇</div>
+              <div class="text-[14px] font-medium truncate mt-1">${esc(prev.title || "未命名文档")}</div></button>` : "<span></span>"}
+            ${next ? `<button onclick="openNode('${next.id}')" class="card text-right px-4 py-3 rounded-lg border border-[var(--border)] cursor-pointer">
+              <div class="flex items-center justify-end gap-1 text-[12px] text-[var(--muted-foreground)]">下一篇<span class="ico w-3 h-3">${ICON.arrowR}</span></div>
+              <div class="text-[14px] font-medium truncate mt-1">${esc(next.title || "未命名文档")}</div></button>` : ""}
+          </nav>` : ""}`;
+
+      renderDocStage(ws, node, { asideHtml, footer, keep });
+    }
+
+    function renderDraftDoc(ws, keep) {
+      const d = getDraft();
+      if (!d) return navigateUtility("drafts");
+      const linkedUnit = d.unitId ? INDEX.get(d.unitId) : null;
+      const metaExtra = `<span class="px-1.5 py-0.5 rounded bg-[var(--accent)] text-[11px]">草稿</span>${
+        linkedUnit ? `<span>· 归属：${pathHtml(linkedUnit)}</span>` : "<span>· 暂未归类，可随时点击右上角「归类并发布」</span>"
+      }`;
+      renderDocStage(ws, d, { metaExtra, keep });
+    }
+
+    // ---------- 个人实用页（复用顶栏壳 + 原生风格居中单栏） ----------
+    function renderUtilityShell(ws, title, desc, bodyHtml) {
+      ws.innerHTML = `<div class="flex-1 overflow-y-auto scroll-thin"><div class="max-w-4xl mx-auto px-5 sm:px-8 py-8 space-y-6">
+        <div class="pb-4 border-b border-[var(--border)]">
+          <h1 class="text-[22px] font-semibold tracking-tight">${title}</h1>
+          ${desc ? `<p class="mt-1 text-[13.5px] text-[var(--muted-foreground)]">${desc}</p>` : ""}
+        </div>
+        ${bodyHtml}
+      </div></div>`;
+    }
+
+    function renderDrafts(ws) {
+      const rows = DATA.drafts.map((d) => {
+        const u = d.unitId ? INDEX.get(d.unitId) : null;
+        const sub = u ? `${pathHtml(u)} / ${esc(u.unit.title)}` : "未归类（游离草稿）";
+        return `<div onclick="openDraft('${d.id}')" class="px-4 py-3.5 flex items-center justify-between gap-4 soft-hover cursor-pointer">
+          <div class="min-w-0 flex-1">
+            <div class="text-[14px] font-medium truncate">${esc(d.title || "未命名草稿")}</div>
+            <div class="text-[12px] text-[var(--muted-foreground)] truncate mt-0.5">${sub} · 更新于 ${esc(d.updatedAt)}</div>
+          </div>
+          <div class="flex items-center gap-2 shrink-0" onclick="event.stopPropagation()">
+            <button class="btn !h-7 !px-2.5 !text-[12px]" onclick="openPublishDraft('${d.id}')">${u ? "发布" : "归类发布"}</button>
+            <button class="btn !h-7 !px-2.5 !text-[12px] text-red-500" onclick="deleteDraft('${d.id}')">删除</button>
+          </div>
+        </div>`;
+      }).join("");
+      renderUtilityShell(
+        ws,
+        "草稿箱",
+        "尚未发布的个人草稿，支持先写再归类发布到任意知识单元。",
+        DATA.drafts.length
+          ? `<div class="rounded-xl border border-[var(--border)] bg-[var(--card)] divide-y divide-[var(--card-border)] overflow-hidden">${rows}</div>`
+          : emptyState("暂无草稿", "新建草稿", "newDraft()")
+      );
+    }
+
+    function renderArchive(ws) {
+      const rows = DATA.archived.map((item) => `
+        <div class="px-4 py-3.5 flex items-center justify-between gap-4">
+          <div class="min-w-0 flex-1">
+            <div class="flex items-center gap-2">
+              <span class="text-[14px] font-medium truncate">${esc(item.title)}</span>
+              <span class="px-1.5 py-0.5 rounded bg-[var(--accent)] text-[11px] text-[var(--muted-foreground)]">${item.kind === "unit" ? "知识单元" : "文档"}</span>
+            </div>
+            <div class="text-[12px] text-[var(--muted-foreground)] truncate mt-0.5">${esc(item.pathLabel)} · 归档于 ${esc(item.archivedAt)}</div>
+          </div>
+          <div class="flex items-center gap-2 shrink-0">
+            <button class="btn !h-7 !px-2.5 !text-[12px]" onclick="restoreArchived('${item.id}')">恢复</button>
+            <button class="btn !h-7 !px-2.5 !text-[12px] text-red-500" onclick="trashArchived('${item.id}')">删除</button>
+          </div>
+        </div>`).join("");
+      renderUtilityShell(
+        ws,
+        "归档",
+        "已归档的知识单元与文档，不再出现在卡片墙与目录树中，可随时恢复。",
+        DATA.archived.length
+          ? `<div class="rounded-xl border border-[var(--border)] bg-[var(--card)] divide-y divide-[var(--card-border)] overflow-hidden">${rows}</div>`
+          : `<div class="py-20 text-center text-[14px] text-[var(--muted-foreground)]">归档列表为空</div>`
+      );
+    }
+
+    function renderTrash(ws) {
+      const rows = DATA.trash.map((item) => `
+        <div class="px-4 py-3.5 flex items-center justify-between gap-4">
+          <div class="min-w-0 flex-1">
+            <div class="text-[14px] font-medium truncate">${esc(item.title)}</div>
+            <div class="text-[12px] text-[var(--muted-foreground)] truncate mt-0.5">${esc(item.pathLabel)} · 删除于 ${esc(item.deletedAt)}</div>
+          </div>
+          <div class="flex items-center gap-2 shrink-0">
+            <button class="btn !h-7 !px-2.5 !text-[12px]" onclick="restoreTrashed('${item.id}')">恢复</button>
+            <button class="btn !h-7 !px-2.5 !text-[12px] text-red-500" onclick="purgeTrashed('${item.id}')">彻底删除</button>
+          </div>
+        </div>`).join("");
+      renderUtilityShell(
+        ws,
+        "回收站",
+        "删除的内容会保留 30 天，到期后自动彻底清理。",
+        DATA.trash.length
+          ? `<div class="rounded-xl border border-[var(--border)] bg-[var(--card)] divide-y divide-[var(--card-border)] overflow-hidden">${rows}</div>`
+          : `<div class="py-20 text-center text-[14px] text-[var(--muted-foreground)]">回收站为空</div>`
+      );
+    }
+
+    function renderSettings(ws) {
+      const row = (label, desc, ctrl) => `
+        <div class="px-5 py-4 flex items-center justify-between gap-6">
+          <div class="min-w-0">
+            <div class="text-[14px] font-medium">${label}</div>
+            ${desc ? `<div class="text-[12.5px] text-[var(--muted-foreground)] mt-0.5">${desc}</div>` : ""}
+          </div>
+          <div class="shrink-0">${ctrl}</div>
+        </div>`;
+      const html = `
+        <div class="space-y-6">
+          <div class="rounded-xl border border-[var(--border)] bg-[var(--card)] divide-y divide-[var(--card-border)] overflow-hidden">
+            ${row("显示名称", "用于顶部个人头像标识", `<div class="flex items-center gap-2"><input id="set-name" value="${esc(state.prefs.displayName)}" class="h-8 w-36 px-2.5 rounded-md border border-[var(--border)] bg-[var(--background)] text-[13px]" /><button class="btn !h-8" onclick="saveProfileName()">保存</button></div>`)}
+            ${row("深色模式", "切换全站浅色与深色外观", `<button class="btn !h-8" onclick="toggleTheme(); render()">${isDark() ? "当前：深色（切换浅色）" : "当前：浅色（切换深色）"}</button>`)}
+          </div>
+          <div class="rounded-xl border border-[var(--border)] bg-[var(--card)] divide-y divide-[var(--card-border)] overflow-hidden">
+            ${row("阅读与编辑模式", "已启用原生无缝编辑，打开文档即可直接修改并自动保存", `<span class="text-[12.5px] text-[var(--muted-foreground)]">已开启</span>`)}
+            ${row("默认全宽阅读", "打开所有文档时默认使用全宽铺满视口", `<button class="btn !h-8" onclick="state.prefs.fullWidthDefault = !state.prefs.fullWidthDefault; render()">${state.prefs.fullWidthDefault ? "已开启" : "已关闭"}</button>`)}
+          </div>
+          <div class="rounded-xl border border-[var(--border)] bg-[var(--card)] divide-y divide-[var(--card-border)] overflow-hidden">
+            ${row("导出个人知识库", "将全部领域、分类、知识单元与文档导出为 Markdown 压缩包", `<button class="btn !h-8" onclick="toast('已准备导出全库 Markdown（演示）')">导出全部数据</button>`)}
+          </div>
+        </div>`;
+      renderUtilityShell(ws, "个人设置", "仅保留个人自用偏好与数据导出。", html);
+    }
+
+    // =========================================================================
+    // 阅读即编辑：自动保存、目录同步、滚动高亮
+    // =========================================================================
+    let HEADS = [];
+    let LAST_ST = 0;
+    let saveTimer;
+    let savedFadeTimer;
+
+    function afterUnitMount(keep) {
+      const art = document.getElementById("article");
+      const aside = document.getElementById("unit-aside");
+      const body = document.getElementById("doc-body");
+      const title = document.getElementById("doc-title");
+      art.scrollTop = keep.art;
+      if (aside) aside.scrollTop = keep.aside;
+      LAST_ST = art.scrollTop;
+
+      art.addEventListener("scroll", onArticleScroll, { passive: true });
+      art.addEventListener("mouseleave", hideAnchorSoon);
+      body.addEventListener("input", scheduleSave);
+      body.addEventListener("keydown", onBodyKey);
+      body.addEventListener("mouseover", onBodyHover);
+      title.addEventListener("input", scheduleSave);
+      title.addEventListener("keydown", (ev) => {
+        if (ev.key === "Enter") {
+          ev.preventDefault();
+          placeCaretStart(body);
+        }
+      });
+
+      updateToc();
+      if (state.focusTitle) {
+        state.focusTitle = false;
+        title.focus();
+      } else if (state.focusBody) {
+        state.focusBody = false;
+        placeCaretStart(body);
+      }
+    }
+
+    function placeCaretStart(el) {
+      el.focus();
+      const r = document.createRange();
+      r.selectNodeContents(el);
+      r.collapse(true);
+      const sel = getSelection();
+      sel.removeAllRanges();
+      sel.addRange(r);
+    }
+
+    function setSaveText(text) {
+      const el = document.getElementById("save-state");
+      if (!el) return;
+      el.textContent = text;
+      el.style.opacity = "1";
+      clearTimeout(savedFadeTimer);
+      if (text === "已保存") savedFadeTimer = setTimeout(() => (el.style.opacity = "0"), 1800);
+    }
+
+    function scheduleSave() {
+      setSaveText("保存中…");
+      clearTimeout(saveTimer);
+      const isDraft = state.view === "draft";
+      const curId = isDraft ? state.draftId : state.docId;
+      saveTimer = setTimeout(() => {
+        const body = document.getElementById("doc-body");
+        const title = document.getElementById("doc-title");
+        if (!body) return;
+        if (isDraft) {
+          const d = getDraft(curId);
+          if (!d || state.view !== "draft" || state.draftId !== curId) return;
+          d.html = body.innerHTML;
+          d.title = title.innerText.trim();
+          d.updatedAt = "刚刚";
+        } else {
+          const e = INDEX.get(curId);
+          if (!e || state.view !== "unit" || state.docId !== curId) return;
+          e.node.html = body.innerHTML;
+          e.node.title = title.innerText.trim();
+          e.node.updatedAt = "刚刚";
+          e.unit.updatedAt = "刚刚";
+          const row = document.querySelector(`[data-node="${curId}"] .t`);
+          if (row) row.textContent = e.node.title || "未命名文档";
+          if (e.kind === "unit") {
+            const ut = document.getElementById("unit-title");
+            if (ut) ut.textContent = e.node.title || "未命名文档";
+          }
+        }
+        document.getElementById("doc-updated").textContent = "刚刚";
+        updateToc();
+        setSaveText("已保存");
+      }, 700);
+    }
+
+    function updateToc() {
+      const body = document.getElementById("doc-body");
+      if (!body) return;
+      const curId = state.view === "draft" ? state.draftId : state.docId;
+      HEADS = [...body.querySelectorAll("h2, h3")];
+      HEADS.forEach((h, i) => {
+        if (!h.id) h.id = `${curId}-x${i}-${Math.random().toString(36).slice(2, 6)}`;
+      });
+      const nav = document.getElementById("toc-nav");
+      if (nav) {
+        nav.innerHTML = HEADS.length
+          ? HEADS.map((h) => `<a href="#${h.id}" data-h="${h.id}" onclick="event.preventDefault(); scrollToHeading('${h.id}')" class="toc-item ${h.tagName === "H3" ? "pl-6" : "pl-2.5"}">${esc(h.textContent)}</a>`).join("")
+          : `<div class="text-[13px] text-[var(--muted-foreground)] px-2.5">当前文档暂无子标题</div>`;
+      }
+      spy();
+    }
+
+    function scrollToHeading(id) {
+      const el = document.getElementById(id);
+      if (el) el.scrollIntoView({ behavior: "smooth", block: "start" });
+    }
+
+    function spy() {
+      const art = document.getElementById("article");
+      if (!art || !HEADS.length) return;
+      const line = art.getBoundingClientRect().top + 90;
+      let cur = HEADS[0].id;
+      for (const h of HEADS) {
+        if (h.getBoundingClientRect().top <= line) cur = h.id;
+        else break;
+      }
+      if (art.scrollTop > 0 && art.scrollTop + art.clientHeight >= art.scrollHeight - 4) cur = HEADS[HEADS.length - 1].id;
+      document.querySelectorAll(".toc-item").forEach((a) => a.classList.toggle("active", a.dataset.h === cur));
+    }
+
+    function onArticleScroll() {
+      const art = document.getElementById("article");
+      spy();
+      hidePreview();
+      document.getElementById("heading-anchor").hidden = true;
+      updateSelToolbar();
+      const st = art.scrollTop;
+      if (st > LAST_ST + 6 && st > 120) setSubbarHidden(true);
+      else if (st < LAST_ST - 6) setSubbarHidden(false);
+      LAST_ST = st;
+    }
+
+    function setSubbarHidden(v) {
+      if (state.subbarHidden === v) return;
+      state.subbarHidden = v;
+      document.getElementById("subbar").classList.toggle("subbar-hidden", v);
+    }
+
+    // ---------- 标题锚点 ----------
+    let ANCHOR_H = null;
+    let anchorTimer;
+
+    function onBodyHover(ev) {
+      const h = ev.target.closest("h2, h3");
+      if (!h) return hideAnchorSoon();
+      clearTimeout(anchorTimer);
+      ANCHOR_H = h;
+      const r = h.getBoundingClientRect();
+      const btn = document.getElementById("heading-anchor");
+      btn.hidden = false;
+      btn.style.left = r.left - 28 + "px";
+      btn.style.top = r.top + r.height / 2 - 11 + "px";
+    }
+
+    function hideAnchorSoon() {
+      clearTimeout(anchorTimer);
+      anchorTimer = setTimeout(() => (document.getElementById("heading-anchor").hidden = true), 250);
+    }
+
+    function copyHeadingLink() {
+      if (!ANCHOR_H) return;
+      const url = `${location.href.split("#")[0]}#${ANCHOR_H.id}`;
+      navigator.clipboard?.writeText(url).catch(() => {});
+      scrollToHeading(ANCHOR_H.id);
+      toast("已复制标题链接");
+    }
+
+    // ---------- 选区浮动工具栏 ----------
+    let SAVED_RANGE = null;
+
+    function updateSelToolbar() {
+      const tb = document.getElementById("sel-toolbar");
+      const body = document.getElementById("doc-body");
+      const sel = getSelection();
+      if (!body || !sel.rangeCount || sel.isCollapsed || !body.contains(sel.anchorNode)) {
+        tb.hidden = true;
+        return;
+      }
+      const r = sel.getRangeAt(0).getBoundingClientRect();
+      if (!r.width) {
+        tb.hidden = true;
+        return;
+      }
+      tb.hidden = false;
+      tb.style.left = Math.max(8, r.left + r.width / 2 - tb.offsetWidth / 2) + "px";
+      tb.style.top = Math.max(8, r.top - tb.offsetHeight - 8) + "px";
+    }
+    document.addEventListener("selectionchange", updateSelToolbar);
+
+    function fmt(cmd) {
+      const sel = getSelection();
+      if (!sel.rangeCount) return;
+      if (cmd === "code") {
+        document.execCommand("insertHTML", false, `<code>${esc(sel.toString())}</code>`);
+      } else if (cmd === "h2") {
+        const isH = /^h[23]$/i.test(document.queryCommandValue("formatBlock"));
+        document.execCommand("formatBlock", false, isH ? "P" : "H2");
+      } else if (cmd === "quote") {
+        const isQ = /blockquote/i.test(document.queryCommandValue("formatBlock"));
+        document.execCommand("formatBlock", false, isQ ? "P" : "BLOCKQUOTE");
+      } else if (cmd === "link") {
+        SAVED_RANGE = sel.getRangeAt(0).cloneRange();
+        document.getElementById("sel-toolbar").hidden = true;
+        openPalette("link");
+      } else {
+        document.execCommand(cmd);
+      }
+    }
+
+    function insertDocLink(id) {
+      const body = document.getElementById("doc-body");
+      const e = INDEX.get(id);
+      if (!body || !SAVED_RANGE || !e) return;
+      body.focus();
+      const sel = getSelection();
+      sel.removeAllRanges();
+      sel.addRange(SAVED_RANGE);
+      const text = SAVED_RANGE.toString() || nodeTitle(e);
+      document.execCommand("insertHTML", false, `<a class="doc-link" data-doc="${id}">${esc(text)}</a>${SAVED_RANGE.collapsed ? "&nbsp;" : ""}`);
+      SAVED_RANGE = null;
+    }
+
+    // ---------- / 命令菜单 ----------
+    function onBodyKey(ev) {
+      if (ev.key === "/" && !ev.metaKey && !ev.ctrlKey) setTimeout(openSlash, 0);
+    }
+
+    function caretRect() {
+      const sel = getSelection();
+      if (!sel.rangeCount) return null;
+      const r = sel.getRangeAt(0);
+      const rect = r.getClientRects()[0] || r.getBoundingClientRect();
+      if (rect && (rect.width || rect.height)) return rect;
+      const el = sel.anchorNode.nodeType === 1 ? sel.anchorNode : sel.anchorNode.parentElement;
+      return el.getBoundingClientRect();
+    }
+
+    function openSlash() {
+      const rect = caretRect();
+      if (!rect) return;
+      const run = (fn) => () => {
+        document.execCommand("delete");
+        fn();
+      };
+      openPopover(rect, [
+        { label: "标题", hint: "##", act: run(() => document.execCommand("formatBlock", false, "H2")) },
+        { label: "小标题", hint: "###", act: run(() => document.execCommand("formatBlock", false, "H3")) },
+        { label: "无序列表", hint: "-", act: run(() => document.execCommand("insertUnorderedList")) },
+        { label: "有序列表", hint: "1.", act: run(() => document.execCommand("insertOrderedList")) },
+        { label: "引用", hint: ">", act: run(() => document.execCommand("formatBlock", false, "BLOCKQUOTE")) },
+        { label: "代码块", hint: "```", act: run(() => document.execCommand("insertHTML", false, "<pre><code>\u200b</code></pre><p><br></p>")) },
+        { label: "表格", act: run(() => document.execCommand("insertHTML", false, "<table><thead><tr><th>列 1</th><th>列 2</th></tr></thead><tbody><tr><td>&nbsp;</td><td>&nbsp;</td></tr></tbody></table><p><br></p>")) },
+        { label: "分割线", hint: "---", act: run(() => document.execCommand("insertHorizontalRule")) },
+        { label: "链接到文档", act: run(() => {
+          SAVED_RANGE = getSelection().getRangeAt(0).cloneRange();
+          openPalette("link");
+        }) },
+      ], "slash");
+    }
+
+    // ---------- 链接悬停预览 ----------
+    let previewTimer;
+    let previewHideTimer;
+
+    document.addEventListener("mouseover", (ev) => {
+      const a = ev.target.closest(".doc-link");
+      if (a) {
+        clearTimeout(previewHideTimer);
+        clearTimeout(previewTimer);
+        previewTimer = setTimeout(() => showPreview(a), 380);
+        return;
+      }
+      if (ev.target.closest("#preview-card")) {
+        clearTimeout(previewHideTimer);
+        return;
+      }
+      clearTimeout(previewTimer);
+      previewHideTimer = setTimeout(hidePreview, 200);
+    });
+
+    function showPreview(a) {
+      const e = INDEX.get(a.dataset.doc);
+      if (!e) return;
+      const card = document.getElementById("preview-card");
+      const text = nodeText(e);
+      card.innerHTML = `
+        <div class="text-[12px] text-[var(--muted-foreground)] truncate">${pathHtml(e)}</div>
+        <div class="text-[15px] font-semibold mt-1.5 leading-snug">${esc(nodeTitle(e))}</div>
+        <p class="text-[13px] leading-relaxed text-[var(--muted-foreground)] mt-1.5 line-clamp-4">${esc(text.slice(0, 180))}</p>
+        ${e.node.updatedAt ? `<div class="text-[12px] text-[var(--muted-foreground)] mt-2.5">更新于 ${esc(e.node.updatedAt)}</div>` : ""}`;
+      card.hidden = false;
+      const r = a.getBoundingClientRect();
+      const h = card.offsetHeight;
+      card.style.left = Math.max(8, Math.min(r.left, innerWidth - 348)) + "px";
+      card.style.top = (r.bottom + 8 + h > innerHeight ? r.top - h - 8 : r.bottom + 8) + "px";
+    }
+
+    function hidePreview() {
+      document.getElementById("preview-card").hidden = true;
+    }
+
+    document.addEventListener("click", (ev) => {
+      const a = ev.target.closest(".doc-link");
+      if (a) {
+        ev.preventDefault();
+        const sel = getSelection();
+        if (sel && !sel.isCollapsed) return;
+        hidePreview();
+        openNode(a.dataset.doc);
+        return;
+      }
+      if (POP && !ev.target.closest("#popover")) closePopover();
+    });
+
+    // =========================================================================
+    // 交互动作
+    // =========================================================================
+    function toggleExpand(id) {
+      state.expanded.has(id) ? state.expanded.delete(id) : state.expanded.add(id);
+      render();
+    }
+
+    function toggleToc() {
+      state.showToc = !state.showToc;
+      render();
+    }
+
+    function toggleSidebar() {
+      if (isMobileScreen()) {
+        if (state.view !== "browse" && state.view !== "unit") return;
+        state.mobileDrawer = !state.mobileDrawer;
+        return render();
+      }
+      if (state.view !== "unit") return;
+      state.sidebarCollapsed = !state.sidebarCollapsed;
+      render();
+    }
+
+    function toggleStar() {
+      const id = state.docId;
+      if (state.starred.has(id)) {
+        state.starred.delete(id);
+        toast("已取消收藏");
+      } else {
+        state.starred.add(id);
+        toast("已收藏，可在首页找到");
+      }
+      renderSubbar();
+    }
+
+    function toggleFullWidth() {
+      const id = state.view === "draft" ? state.draftId : state.docId;
+      if (!id) return;
+      state.fullWidth.has(id) ? state.fullWidth.delete(id) : state.fullWidth.add(id);
+      render();
+    }
+
+    function toggleTheme() {
+      document.documentElement.classList.toggle("dark");
+    }
+
+    function startResize(ev) {
+      ev.preventDefault();
+      const aside = document.getElementById("unit-aside");
+      const startX = ev.clientX;
+      const startW = aside.offsetWidth;
+      document.body.classList.add("resizing");
+      const move = (e) => {
+        const w = Math.min(440, Math.max(200, startW + e.clientX - startX));
+        aside.style.setProperty("--aside-w", w + "px");
+        state.sidebarWidth = w;
+      };
+      const up = () => {
+        document.removeEventListener("mousemove", move);
+        document.removeEventListener("mouseup", up);
+        document.body.classList.remove("resizing");
+      };
+      document.addEventListener("mousemove", move);
+      document.addEventListener("mouseup", up);
+    }
+
+    // ---------- 拖拽排序（同级内） ----------
+    let DRAG = null;
+
+    function siblingsOf(type, id) {
+      const e = INDEX.get(id);
+      if (!e) return null;
+      if (type === "cat") return e.domain.categories;
+      if (type === "unit") return e.category.units;
+      return e.parent.children;
+    }
+
+    function dragStart(ev, type, id) {
+      ev.stopPropagation();
+      DRAG = { type, id };
+      ev.dataTransfer.effectAllowed = "move";
+      ev.dataTransfer.setData("text/plain", id);
+    }
+
+    function dragOver(ev, type, id) {
+      if (!DRAG || DRAG.type !== type || DRAG.id === id) return;
+      const arr = siblingsOf(type, id);
+      if (arr !== siblingsOf(type, DRAG.id)) return;
+      ev.preventDefault();
+      ev.stopPropagation();
+      const from = arr.findIndex((x) => x.id === DRAG.id);
+      const to = arr.findIndex((x) => x.id === id);
+      ev.currentTarget.classList.add(type === "unit" ? "drop-ring" : from < to ? "drop-after" : "drop-line");
+    }
+
+    function dragLeave(ev) {
+      ev.currentTarget.classList.remove("drop-ring", "drop-line", "drop-after");
+    }
+
+    function dropOn(ev, type, id) {
+      ev.preventDefault();
+      ev.stopPropagation();
+      if (!DRAG) return;
+      const arr = siblingsOf(type, id);
+      const from = arr.findIndex((x) => x.id === DRAG.id);
+      const to = arr.findIndex((x) => x.id === id);
+      DRAG = null;
+      if (from < 0 || to < 0) return;
+      const [item] = arr.splice(from, 1);
+      arr.splice(to, 0, item);
+      render();
+    }
+
+    function dragEnd() {
+      DRAG = null;
+      document.querySelectorAll(".drop-ring, .drop-line, .drop-after").forEach((el) => el.classList.remove("drop-ring", "drop-line", "drop-after"));
+    }
+
+    // ---------- 新建 / 移动 / 复制 / 归档 / 删除 ----------
+    function newDoc(parentId) {
+      buildIndex();
+      const pe = INDEX.get(parentId);
+      if (!pe || pe.kind === "category") return;
+      const n = { id: "doc-" + Date.now(), title: "", updatedAt: "刚刚", blocks: [], children: [] };
+      pe.node.children.push(n);
+      state.expanded.add(parentId);
+      state.focusTitle = true;
+      openNode(n.id);
+    }
+
+    const siblingsOfEntry = (e) => (e.kind === "unit" ? e.category.units : e.parent.children);
+
+    function leaveRemoved(e) {
+      const subtree = flattenUnit(e.node);
+      if (state.view !== "unit" || !subtree.includes(INDEX.get(state.docId)?.node)) {
+        return render();
+      }
+      if (e.kind === "unit") return navigateDomain(e.domain.id, e.category.id);
+      openNode(e.parent.id);
+    }
+
+    function removeEntry(e) {
+      const arr = siblingsOfEntry(e);
+      arr.splice(arr.indexOf(e.node), 1);
+    }
+
+    function originMeta(e) {
+      return {
+        domainId: e.domain.id,
+        categoryId: e.category.id,
+        unitId: e.unit.id,
+        parentId: e.parent ? e.parent.id : null,
+      };
+    }
+
+    function archiveEntry(e) {
+      const origin = originMeta(e);
+      const label = pathParts(e).join(" / ");
+      removeEntry(e);
+      DATA.archived.unshift({
+        id: "arch-" + Date.now(),
+        kind: e.kind,
+        title: nodeTitle(e),
+        pathLabel: label,
+        archivedAt: "刚刚",
+        origin,
+        node: e.node,
+      });
+      toast(`已归档「${nodeTitle(e)}」`);
+      leaveRemoved(e);
+    }
+
+    function confirmDelete(e) {
+      openForm({
+        title: `删除「${nodeTitle(e)}」？`,
+        message: e.node.children?.length ? "其下级文档会一并移入回收站，30 天内可恢复。" : "文档会移入回收站，30 天内可恢复。",
+        fields: [],
+        submitLabel: "删除",
+        danger: true,
+        onSave: () => {
+          const origin = originMeta(e);
+          const label = pathParts(e).join(" / ");
+          removeEntry(e);
+          DATA.trash.unshift({
+            id: "trash-" + Date.now(),
+            kind: e.kind,
+            title: nodeTitle(e),
+            pathLabel: label,
+            deletedAt: "刚刚",
+            origin,
+            node: e.node,
+          });
+          toast("已移入回收站");
+          leaveRemoved(e);
+        },
+      });
+    }
+
+    // ---------- 草稿箱 / 归档 / 回收站 / 设置动作 ----------
+    function newDraft() {
+      const d = { id: "draft-" + Date.now(), title: "", updatedAt: "刚刚", unitId: null, blocks: [] };
+      DATA.drafts.unshift(d);
+      state.focusTitle = true;
+      openDraft(d.id);
+    }
+
+    function deleteDraft(id) {
+      const idx = DATA.drafts.findIndex((d) => d.id === id);
+      if (idx < 0) return;
+      const [d] = DATA.drafts.splice(idx, 1);
+      DATA.trash.unshift({
+        id: "trash-" + Date.now(),
+        kind: "draft",
+        title: d.title || "未命名草稿",
+        pathLabel: "草稿箱",
+        deletedAt: "刚刚",
+        origin: { unitId: d.unitId || null },
+        node: d,
+      });
+      toast("草稿已移入回收站");
+      if (state.view === "draft" && state.draftId === id) navigateUtility("drafts");
+      else render();
+    }
+
+    function openPublishDraft(id) {
+      const d = getDraft(id);
+      if (!d) return;
+      const options = [];
+      DATA.domains.forEach((dom) => dom.categories.forEach((c) => c.units.forEach((u) => options.push({ value: u.id, label: `${dom.name} / ${c.name} / ${u.title}` }))));
+      if (!options.length) return toast("暂无可发布的目标知识单元");
+      openForm({
+        title: `发布「${d.title || "未命名草稿"}」`,
+        fields: [{ key: "target", label: "发布到知识单元", type: "select", value: d.unitId || options[0].value, options }],
+        submitLabel: "发布",
+        onSave: (v) => {
+          const target = INDEX.get(v.target);
+          if (!target) return;
+          const idx = DATA.drafts.indexOf(d);
+          if (idx >= 0) DATA.drafts.splice(idx, 1);
+          const doc = { id: "doc-" + Date.now(), title: d.title || "未命名文档", updatedAt: "刚刚", blocks: d.blocks || [], html: d.html, children: [] };
+          target.node.children.push(doc);
+          state.expanded.add(target.node.id);
+          toast(`已发布到「${target.node.title}」`);
+          openNode(doc.id);
+        },
+      });
+    }
+
+    function restoreNodeToOrigin(item) {
+      buildIndex();
+      if (item.kind === "draft") {
+        DATA.drafts.unshift(item.node);
+        return true;
+      }
+      if (item.kind === "unit") {
+        const dom = DATA.domains.find((d) => d.id === item.origin.domainId) || DATA.domains[0];
+        const cat = dom?.categories.find((c) => c.id === item.origin.categoryId) || dom?.categories[0];
+        if (!cat) return false;
+        cat.units.unshift(item.node);
+        return true;
+      }
+      const parent = INDEX.get(item.origin.parentId) || INDEX.get(item.origin.unitId);
+      if (parent && parent.kind !== "category") {
+        parent.node.children.push(item.node);
+        return true;
+      }
+      const fallbackUnit = DATA.domains[0]?.categories[0]?.units[0];
+      if (!fallbackUnit) return false;
+      fallbackUnit.children.push(item.node);
+      return true;
+    }
+
+    function restoreArchived(id) {
+      const idx = DATA.archived.findIndex((x) => x.id === id);
+      if (idx < 0) return;
+      const [item] = DATA.archived.splice(idx, 1);
+      if (restoreNodeToOrigin(item)) toast(`已恢复「${item.title}」`);
+      else toast("未找到可恢复的位置");
+      render();
+    }
+
+    function trashArchived(id) {
+      const idx = DATA.archived.findIndex((x) => x.id === id);
+      if (idx < 0) return;
+      const [item] = DATA.archived.splice(idx, 1);
+      DATA.trash.unshift({ ...item, id: "trash-" + Date.now(), deletedAt: "刚刚" });
+      toast("已移入回收站");
+      render();
+    }
+
+    function restoreTrashed(id) {
+      const idx = DATA.trash.findIndex((x) => x.id === id);
+      if (idx < 0) return;
+      const [item] = DATA.trash.splice(idx, 1);
+      if (restoreNodeToOrigin(item)) toast(`已恢复「${item.title}」`);
+      else toast("未找到可恢复的位置");
+      render();
+    }
+
+    function purgeTrashed(id) {
+      openForm({
+        title: "彻底删除此文档？",
+        message: "彻底删除后将无法恢复。",
+        fields: [],
+        submitLabel: "彻底删除",
+        danger: true,
+        onSave: () => {
+          DATA.trash = DATA.trash.filter((x) => x.id !== id);
+          toast("已彻底删除");
+          render();
+        },
+      });
+    }
+
+    function emptyTrash() {
+      openForm({
+        title: "清空回收站？",
+        message: `将彻底删除全部 ${DATA.trash.length} 项内容，操作不可恢复。`,
+        fields: [],
+        submitLabel: "清空",
+        danger: true,
+        onSave: () => {
+          DATA.trash = [];
+          toast("回收站已清空");
+          render();
+        },
+      });
+    }
+
+    function saveProfileName() {
+      const input = document.getElementById("set-name");
+      const val = input?.value.trim();
+      if (!val) return toast("请输入名称");
+      state.prefs.displayName = val;
+      toast("已保存个人资料");
+      render();
+    }
+
+    function duplicateEntry(e) {
+      const clone = (n) => ({ ...n, id: `${n.id}-c${Math.random().toString(36).slice(2, 6)}`, updatedAt: "刚刚", children: (n.children || []).map(clone) });
+      const copy = clone(e.node);
+      copy.title = `${e.node.title || "未命名文档"} 副本`;
+      const arr = siblingsOfEntry(e);
+      arr.splice(arr.indexOf(e.node) + 1, 0, copy);
+      toast("已创建副本");
+      openNode(copy.id);
+    }
+
+    function openMoveDoc(e) {
+      const options = [];
+      DATA.domains.forEach((d) => d.categories.forEach((c) => c.units.forEach((u) => options.push({ value: u.id, label: `${d.name} / ${c.name} / ${u.title}` }))));
+      openForm({
+        title: `移动「${nodeTitle(e)}」`,
+        fields: [{ key: "target", label: "移动到知识单元", type: "select", value: e.unit.id, options }],
+        submitLabel: "移动",
+        onSave: (v) => {
+          const target = INDEX.get(v.target);
+          if (!target || target.node === e.parent) return;
+          removeEntry(e);
+          target.node.children.push(e.node);
+          toast(`已移动到「${target.node.title}」`);
+          openNode(e.node.id);
+        },
+      });
+    }
+
+    // ---------- 弹窗表单（单元 / 分类 / 领域） ----------
+    function openUnitForm(unitId = null, focus = "title") {
+      const e = unitId ? INDEX.get(unitId) : null;
+      const domain = e ? e.domain : getDomain();
+      if (!domain.categories.length) return toast("请先新建分类");
+      const cat = e ? e.category : currentCategory(domain);
+      openForm({
+        title: e ? "编辑知识单元" : "新建知识单元",
+        submitLabel: e ? "保存" : "创建",
+        focus,
+        fields: [
+          { key: "title", label: "名称", type: "text", value: e ? e.unit.title : "", placeholder: "知识单元名称", required: true },
+          { key: "summary", label: "简介", type: "textarea", value: e ? e.unit.summary : "", placeholder: "一两句话说明这个文档站的内容范围" },
+          { key: "category", label: "所属分类", type: "select", value: cat.id, options: domain.categories.map((c) => ({ value: c.id, label: c.name })) },
+        ],
+        onSave: (v) => {
+          const target = domain.categories.find((c) => c.id === v.category);
+          if (!e) {
+            const u = { id: "unit-" + Date.now(), title: v.title, summary: v.summary, updatedAt: "刚刚", blocks: [], children: [] };
+            target.units.unshift(u);
+            state.focusBody = true;
+            toast(`已创建「${v.title}」`);
+            return openNode(u.id);
+          }
+          e.unit.title = v.title;
+          e.unit.summary = v.summary;
+          if (target !== e.category) {
+            e.category.units.splice(e.category.units.indexOf(e.unit), 1);
+            target.units.unshift(e.unit);
+            state.categoryId = target.id;
+            toast(`已移动到「${target.name}」`);
+          } else {
+            toast("已保存");
+          }
+          render();
+        },
+      });
+    }
+
+    function openUnitMenu(ev, id) {
+      ev.stopPropagation();
+      const e = INDEX.get(id);
+      openPopover(ev.currentTarget.getBoundingClientRect(), [
+        { label: "编辑名称与简介", act: () => openUnitForm(id) },
+        { label: "移动到…", act: () => openUnitForm(id, "category") },
+        { label: "创建副本", act: () => duplicateEntry(e) },
+        { divider: true },
+        { label: "归档", act: () => archiveEntry(e) },
+        { label: "删除", danger: true, act: () => confirmDelete(e) },
+      ]);
+    }
+
+    function openCategoryForm(catId = null) {
+      const domain = getDomain();
+      const cat = catId ? domain.categories.find((c) => c.id === catId) : null;
+      openForm({
+        title: cat ? "编辑分类" : "新建分类",
+        submitLabel: cat ? "保存" : "创建",
+        fields: [
+          { key: "name", label: "名称", type: "text", value: cat ? cat.name : "", placeholder: "分类名称", required: true },
+          { key: "desc", label: "说明", type: "textarea", value: cat ? cat.desc : "", placeholder: "显示在分类标题下方" },
+        ],
+        onSave: (v) => {
+          if (cat) {
+            cat.name = v.name;
+            cat.desc = v.desc;
+            return render();
+          }
+          const c = { id: "cat-" + Date.now(), name: v.name, desc: v.desc, units: [] };
+          domain.categories.push(c);
+          navigateDomain(domain.id, c.id);
+        },
+      });
+    }
+
+    function openCategoryMenu(ev, id) {
+      ev.stopPropagation();
+      const domain = getDomain();
+      const cat = domain.categories.find((c) => c.id === id);
+      openPopover(ev.currentTarget.getBoundingClientRect(), [
+        { label: "编辑名称与说明", act: () => openCategoryForm(id) },
+        { divider: true },
+        { label: "删除分类", danger: true, act: () => {
+          if (cat.units.length) return toast("分类下还有知识单元，请先移走");
+          domain.categories.splice(domain.categories.indexOf(cat), 1);
+          toast(`已删除「${cat.name}」`);
+          navigateDomain(domain.id);
+        } },
+      ]);
+    }
+
+    function openDomainForm(domainId = null) {
+      const d = domainId ? getDomain(domainId) : null;
+      openForm({
+        title: d ? "编辑领域" : "新建领域",
+        submitLabel: d ? "保存" : "创建",
+        fields: [
+          { key: "icon", label: "图标", type: "text", value: d ? d.icon : "📁", placeholder: "输入一个 Emoji" },
+          { key: "name", label: "名称", type: "text", value: d ? d.name : "", placeholder: "领域名称", required: true },
+          { key: "desc", label: "简介", type: "textarea", value: d ? d.desc : "", placeholder: "显示在首页领域卡片上" },
+        ],
+        focus: "name",
+        onSave: (v) => {
+          if (d) {
+            Object.assign(d, { icon: v.icon || "📁", name: v.name, desc: v.desc });
+            return render();
+          }
+          const nd = { id: "domain-" + Date.now(), icon: v.icon || "📁", name: v.name, desc: v.desc, categories: [] };
+          DATA.domains.push(nd);
+          navigateDomain(nd.id);
+        },
+      });
+    }
+
+    function openDomainMenu(ev, id) {
+      ev.preventDefault();
+      ev.stopPropagation();
+      const d = getDomain(id);
+      openPopover(ev.currentTarget.getBoundingClientRect(), [
+        { label: "编辑领域", act: () => openDomainForm(id) },
+        { divider: true },
+        { label: "删除领域", danger: true, act: () => {
+          if (d.categories.length) return toast("领域下还有分类，请先移走或删除");
+          DATA.domains.splice(DATA.domains.indexOf(d), 1);
+          navigateHome();
+        } },
+      ]);
+    }
+
+    function openAvatarMenu(ev) {
+      ev.stopPropagation();
+      openPopover(ev.currentTarget.getBoundingClientRect(), [
+        { label: "草稿箱", hint: String(DATA.drafts.length), act: () => navigateUtility("drafts") },
+        { label: "归档", hint: String(DATA.archived.length), act: () => navigateUtility("archive") },
+        { label: "回收站", hint: String(DATA.trash.length), act: () => navigateUtility("trash") },
+        { divider: true },
+        { label: "深色模式", checked: isDark(), act: () => { toggleTheme(); if (state.view === "settings") render(); } },
+        { label: "键盘快捷键", hint: "?", act: openShortcuts },
+        { label: "设置", act: () => navigateUtility("settings") },
+      ]);
+    }
+
+    function openDraftMenu(ev) {
+      ev.stopPropagation();
+      const d = getDraft();
+      if (!d) return;
+      openPopover(ev.currentTarget.getBoundingClientRect(), [
+        { label: "全宽显示", checked: state.fullWidth.has(d.id), act: toggleFullWidth },
+        { label: "归类并发布…", act: () => openPublishDraft(d.id) },
+        { label: "导出 Markdown", act: () => toast(`已导出「${d.title || "未命名草稿"}.md」`) },
+        { divider: true },
+        { label: "删除草稿", danger: true, act: () => deleteDraft(d.id) },
+      ]);
+    }
+
+    function openDocMenu(ev) {
+      ev.stopPropagation();
+      const e = INDEX.get(state.docId);
+      const items = [];
+      if (e.kind === "unit") items.push({ label: "编辑名称与简介", act: () => openUnitForm(e.unit.id) });
+      items.push(
+        { label: "全宽显示", checked: state.fullWidth.has(e.node.id), act: toggleFullWidth },
+        { label: "历史版本", act: openHistory },
+        { divider: true },
+        { label: "移动到…", act: () => (e.kind === "unit" ? openUnitForm(e.unit.id, "category") : openMoveDoc(e)) },
+        { label: "创建副本", act: () => duplicateEntry(e) },
+        { label: "导出 Markdown", act: () => toast(`已导出「${nodeTitle(e)}.md」`) },
+        { label: "打印", act: () => window.print() },
+        { divider: true },
+        { label: "归档", act: () => archiveEntry(e) },
+        { label: "删除", danger: true, act: () => confirmDelete(e) },
+      );
+      openPopover(ev.currentTarget.getBoundingClientRect(), items);
+    }
+
+    function openHistory() {
+      const e = INDEX.get(state.docId);
+      const rows = [
+        ["刚刚", "当前版本"],
+        ["今天 09:12", "自动保存"],
+        ["昨天 22:40", "自动保存"],
+        ["3 天前", "创建"],
+      ];
+      openInfo(`历史版本 · ${esc(nodeTitle(e))}`, `<div class="-mx-2">${rows.map(([t, label], i) => `
+        <div class="flex items-center justify-between gap-3 px-2 py-2.5 rounded-md soft-hover">
+          <div><div class="text-[14px]">${t}</div><div class="text-[12px] text-[var(--muted-foreground)]">${label}</div></div>
+          ${i ? `<button class="btn" onclick="closeModal(); toast('已恢复到 ${t} 的版本')">恢复</button>` : ""}
+        </div>`).join("")}</div>`);
+    }
+
+    function openShortcuts() {
+      const rows = [
+        ["⌘ K", "搜索与命令"],
+        ["Ctrl .", "收起 / 展开侧栏"],
+        ["/", "插入标题、列表、代码块等（正文中）"],
+        ["⌘ B / ⌘ I", "加粗 / 斜体"],
+        ["Enter", "从标题进入正文"],
+        ["?", "显示快捷键"],
+        ["Esc", "关闭弹窗"],
+      ];
+      openInfo("键盘快捷键", `<div class="divide-y divide-[var(--card-border)]">${rows.map(([k, d]) => `
+        <div class="flex items-center justify-between py-2.5 text-[14px]"><span>${d}</span><kbd>${k}</kbd></div>`).join("")}</div>`);
+    }
+
+    // =========================================================================
+    // 通用弹层：菜单 Popover、表单 Modal、信息 Modal、Toast
+    // =========================================================================
+    let POP = null;
+
+    function openPopover(rect, items, kind = "menu") {
+      const first = items.findIndex((it) => !it.divider);
+      POP = { items, kind, active: kind === "slash" ? first : -1 };
+      const el = document.getElementById("popover");
+      el.innerHTML = items.map((it, i) => it.divider
+        ? '<div class="pop-div"></div>'
+        : `<button class="pop-item ${it.danger ? "pop-danger" : ""} ${i === POP.active ? "pop-active" : ""}" data-i="${i}"
+            onmousedown="event.preventDefault()" onclick="event.stopPropagation(); popAct(${i})" onmousemove="popHover(${i})">
+            <span class="flex-1 truncate">${esc(it.label)}</span>
+            ${it.checked ? '<span class="text-[var(--primary)]">✓</span>' : ""}
+            ${it.hint ? `<span class="pop-hint">${esc(it.hint)}</span>` : ""}
+          </button>`).join("");
+      el.hidden = false;
+      const w = el.offsetWidth;
+      const h = el.offsetHeight;
+      let left = kind === "slash" ? rect.left : rect.right - w;
+      left = Math.max(8, Math.min(left, innerWidth - w - 8));
+      let top = rect.bottom + 6;
+      if (top + h > innerHeight - 8) top = Math.max(8, rect.top - h - 6);
+      el.style.left = left + "px";
+      el.style.top = top + "px";
+    }
+
+    function closePopover() {
+      POP = null;
+      document.getElementById("popover").hidden = true;
+    }
+
+    function popHover(i) {
+      if (!POP || POP.active === i) return;
+      POP.active = i;
+      document.querySelectorAll("#popover .pop-item").forEach((b) => b.classList.toggle("pop-active", +b.dataset.i === i));
+    }
+
+    function popAct(i) {
+      const it = POP?.items[i];
+      closePopover();
+      if (it && it.act) it.act();
+    }
+
+    function popMove(dir) {
+      const n = POP.items.length;
+      let i = POP.active;
+      for (let k = 0; k < n; k++) {
+        i = (i + dir + n) % n;
+        if (!POP.items[i].divider) break;
+      }
+      popHover(i);
+    }
+
+    let FORM = null;
+
+    function openForm(cfg) {
+      FORM = cfg;
+      const field = (f) => {
+        const base = "w-full px-3 rounded-lg border border-[var(--border)] bg-[var(--background)] text-[14px] text-[var(--foreground)] outline-none focus:border-[var(--primary)]";
+        let input;
+        if (f.type === "textarea") {
+          input = `<textarea data-field="${f.key}" rows="3" placeholder="${esc(f.placeholder || "")}" class="${base} py-2 leading-relaxed resize-none">${esc(f.value || "")}</textarea>`;
+        } else if (f.type === "select") {
+          input = `<select data-field="${f.key}" class="${base} h-9">${f.options.map((o) => `<option value="${o.value}" ${o.value === f.value ? "selected" : ""}>${esc(o.label)}</option>`).join("")}</select>`;
+        } else {
+          input = `<input data-field="${f.key}" value="${esc(f.value || "")}" placeholder="${esc(f.placeholder || "")}" class="${base} h-9" />`;
+        }
+        return `<label class="block space-y-1.5"><span class="block text-[12px] font-medium text-[var(--muted-foreground)]">${f.label}</span>${input}</label>`;
+      };
+      document.getElementById("modal-root").innerHTML = `
+        <div class="fixed inset-0 z-50 bg-black/40 flex items-start justify-center pt-[14vh] px-4" onmousedown="if (event.target === this) closeModal()">
+          <form class="w-full max-w-md rounded-xl border border-[var(--border)] bg-[var(--card)] shadow-2xl" onsubmit="event.preventDefault(); submitForm()">
+            <div class="px-5 pt-4 text-[15px] font-semibold">${esc(cfg.title)}</div>
+            ${cfg.message ? `<p class="px-5 pt-2 text-[13.5px] text-[var(--muted-foreground)]">${esc(cfg.message)}</p>` : ""}
+            ${cfg.fields.length ? `<div class="px-5 pt-4 space-y-3.5">${cfg.fields.map(field).join("")}</div>` : ""}
+            <div class="flex justify-end gap-2 px-5 py-4">
+              <button type="button" class="btn" onclick="closeModal()">取消</button>
+              <button type="submit" class="btn ${cfg.danger ? "btn-danger" : "btn-primary"}">${cfg.submitLabel || "保存"}</button>
+            </div>
+          </form>
+        </div>`;
+      const root = document.getElementById("modal-root");
+      root.querySelectorAll("textarea").forEach((t) => t.addEventListener("keydown", (ev) => {
+        if (ev.key === "Enter" && (ev.metaKey || ev.ctrlKey)) submitForm();
+      }));
+      const target = root.querySelector(`[data-field="${cfg.focus || cfg.fields[0]?.key}"]`) || root.querySelector("button[type=submit]");
+      setTimeout(() => {
+        target.focus();
+        if (target.select && target.tagName === "INPUT") target.select();
+      }, 20);
+    }
+
+    function submitForm() {
+      if (!FORM) return;
+      const v = {};
+      document.querySelectorAll("#modal-root [data-field]").forEach((el) => (v[el.dataset.field] = el.value.trim()));
+      const missing = FORM.fields.find((f) => f.required && !v[f.key]);
+      if (missing) {
+        document.querySelector(`#modal-root [data-field="${missing.key}"]`).focus();
+        return toast(`请填写${missing.label}`);
+      }
+      const cfg = FORM;
+      closeModal();
+      cfg.onSave(v);
+    }
+
+    function openInfo(title, html) {
+      FORM = null;
+      document.getElementById("modal-root").innerHTML = `
+        <div class="fixed inset-0 z-50 bg-black/40 flex items-start justify-center pt-[14vh] px-4" onmousedown="if (event.target === this) closeModal()">
+          <div class="w-full max-w-md rounded-xl border border-[var(--border)] bg-[var(--card)] shadow-2xl">
+            <div class="flex items-center justify-between px-5 pt-4 pb-2">
+              <div class="text-[15px] font-semibold truncate">${title}</div>
+              <button class="icon-btn sm" onclick="closeModal()">✕</button>
+            </div>
+            <div class="px-5 pb-4">${html}</div>
+          </div>
+        </div>`;
+    }
+
+    function closeModal() {
+      FORM = null;
+      document.getElementById("modal-root").innerHTML = "";
+    }
+
+    const isModalOpen = () => !!document.getElementById("modal-root").firstElementChild;
+
+    function toast(msg) {
+      const el = document.getElementById("toast");
+      el.textContent = msg;
+      el.style.opacity = "1";
+      clearTimeout(window.__toastTimer);
+      window.__toastTimer = setTimeout(() => (el.style.opacity = "0"), 2200);
+    }
+
+    // =========================================================================
+    // ⌘K：搜索 + 命令面板（link 模式用于插入文档链接）
+    // =========================================================================
+    let PAL = { mode: "search", q: "", active: 0, items: [] };
+
+    function openPalette(mode = "search") {
+      closePopover();
+      PAL = { mode, q: "", active: 0, items: [] };
+      const input = document.getElementById("palette-input");
+      input.value = "";
+      input.placeholder = mode === "link" ? "搜索要链接的文档…" : "搜索文档，或输入命令…";
+      document.getElementById("palette").hidden = false;
+      renderPalette();
+      setTimeout(() => input.focus(), 20);
+    }
+
+    function closePalette() {
+      const wasLink = PAL.mode === "link";
+      document.getElementById("palette").hidden = true;
+      if (wasLink && SAVED_RANGE) {
+        const body = document.getElementById("doc-body");
+        if (body) {
+          body.focus();
+          const sel = getSelection();
+          sel.removeAllRanges();
+          sel.addRange(SAVED_RANGE);
+        }
+        SAVED_RANGE = null;
+      }
+    }
+
+    function paletteCommands() {
+      const cmds = [];
+      const e = state.view === "unit" ? INDEX.get(state.docId) : null;
+      if (e) cmds.push({ label: `在「${e.unit.title}」中新建文档`, run: () => newDoc(e.unit.id) });
+      if (state.view === "browse") cmds.push({ label: "新建知识单元", run: () => openUnitForm() });
+      cmds.push({ label: "新建草稿", run: newDraft });
+      cmds.push({ label: "回到首页", run: navigateHome });
+      cmds.push({ label: "打开草稿箱", run: () => navigateUtility("drafts") });
+      cmds.push({ label: "打开归档", run: () => navigateUtility("archive") });
+      cmds.push({ label: "打开回收站", run: () => navigateUtility("trash") });
+      cmds.push({ label: "打开设置", run: () => navigateUtility("settings") });
+      cmds.push({ label: "新建领域", run: () => openDomainForm() });
+      cmds.push({ label: isDark() ? "切换到浅色模式" : "切换到深色模式", run: () => { toggleTheme(); if (state.view === "settings") render(); } });
+      if (state.view === "unit") cmds.push({ label: state.sidebarCollapsed ? "展开侧栏" : "收起侧栏", hint: "Ctrl .", run: toggleSidebar });
+      cmds.push({ label: "键盘快捷键", hint: "?", run: openShortcuts });
+      return cmds.map((c) => ({ type: "cmd", ...c }));
+    }
+
+    function highlight(text, q) {
+      if (!q) return esc(text);
+      const i = text.toLowerCase().indexOf(q);
+      if (i < 0) return esc(text);
+      return esc(text.slice(0, i)) + "<mark>" + esc(text.slice(i, i + q.length)) + "</mark>" + esc(text.slice(i + q.length));
+    }
+
+    function snippet(text, q) {
+      const i = text.toLowerCase().indexOf(q);
+      if (i < 0) return "";
+      const start = Math.max(0, i - 28);
+      const part = text.slice(start, i + q.length + 60);
+      return (start > 0 ? "…" : "") + highlight(part, q) + (i + q.length + 60 < text.length ? "…" : "");
+    }
+
+    function docItem(e, q = "") {
+      return { type: "doc", id: e.node.id, title: nodeTitle(e), path: pathHtml(e), snippet: q ? snippet(nodeText(e), q) : "", time: e.node.updatedAt || "", q };
+    }
+
+    function renderPalette() {
+      const q = PAL.q.trim().toLowerCase();
+      const groups = [];
+      if (!q) {
+        const recent = state.history.map((id) => INDEX.get(id)).filter(Boolean).slice(0, 5).map((e) => docItem(e));
+        if (recent.length) groups.push(["最近浏览", recent]);
+        if (PAL.mode === "search") groups.push(["命令", paletteCommands()]);
+      } else {
+        const docs = [...INDEX.values()]
+          .filter((e) => nodeTitle(e).toLowerCase().includes(q) || nodeText(e).toLowerCase().includes(q) || pathParts(e).join(" ").toLowerCase().includes(q))
+          .sort((a, b) => nodeTitle(b).toLowerCase().includes(q) - nodeTitle(a).toLowerCase().includes(q))
+          .slice(0, 20)
+          .map((e) => docItem(e, q));
+        if (docs.length) groups.push(["文档", docs]);
+        if (PAL.mode === "search") {
+          const cmds = paletteCommands().filter((c) => c.label.toLowerCase().includes(q));
+          if (cmds.length) groups.push(["命令", cmds]);
+        }
+      }
+      PAL.items = groups.flatMap((g) => g[1]);
+      PAL.active = Math.min(PAL.active, Math.max(0, PAL.items.length - 1));
+
+      const list = document.getElementById("palette-list");
+      if (!PAL.items.length) {
+        list.innerHTML = `<div class="py-10 text-center text-[14px] text-[var(--muted-foreground)]">没有找到与「${esc(PAL.q)}」相关的内容</div>`;
+        return;
+      }
+      let i = 0;
+      list.innerHTML = groups.map(([name, items]) => `
+        <div class="px-3 pt-2 pb-1 text-[12px] text-[var(--muted-foreground)]">${name}</div>
+        ${items.map((it) => {
+          const idx = i++;
+          const cls = `pal-item ${idx === PAL.active ? "active" : ""}`;
+          if (it.type === "cmd") {
+            return `<div class="${cls} items-center" data-i="${idx}" onmousemove="palHover(${idx})" onclick="palAct(${idx})">
+              <span class="flex-1 text-[14px]">${highlight(it.label, q)}</span>${it.hint ? `<kbd>${it.hint}</kbd>` : ""}</div>`;
+          }
+          return `<div class="${cls}" data-i="${idx}" onmousemove="palHover(${idx})" onclick="palAct(${idx})">
+            <div class="min-w-0 flex-1">
+              <div class="text-[14px] font-medium truncate">${highlight(it.title, q)}</div>
+              <div class="text-[12px] text-[var(--muted-foreground)] truncate mt-0.5">${it.path}</div>
+              ${it.snippet ? `<div class="text-[13px] text-[var(--muted-foreground)] mt-1 line-clamp-2">${it.snippet}</div>` : ""}
+            </div>
+            <span class="text-[12px] text-[var(--muted-foreground)] shrink-0">${esc(it.time)}</span>
+          </div>`;
+        }).join("")}`).join("");
+    }
+
+    function palHover(i) {
+      if (PAL.active === i) return;
+      PAL.active = i;
+      document.querySelectorAll("#palette-list .pal-item").forEach((el) => el.classList.toggle("active", +el.dataset.i === i));
+    }
+
+    function palAct(i) {
+      const it = PAL.items[i];
+      if (!it) return;
+      if (it.type === "doc" && PAL.mode === "link") {
+        document.getElementById("palette").hidden = true;
+        insertDocLink(it.id);
+        return;
+      }
+      closePalette();
+      if (it.type === "doc") openNode(it.id);
+      else it.run();
+    }
+
+    function paletteKey(ev) {
+      if (ev.key === "ArrowDown" || ev.key === "ArrowUp") {
+        ev.preventDefault();
+        if (!PAL.items.length) return;
+        const n = PAL.items.length;
+        palHover((PAL.active + (ev.key === "ArrowDown" ? 1 : -1) + n) % n);
+        document.querySelector(`#palette-list [data-i="${PAL.active}"]`)?.scrollIntoView({ block: "nearest" });
+      } else if (ev.key === "Enter") {
+        ev.preventDefault();
+        palAct(PAL.active);
+      } else if (ev.key === "Escape") {
+        ev.preventDefault();
+        closePalette();
+      }
+    }
+
+    // =========================================================================
+    // 全局快捷键
+    // =========================================================================
+    document.addEventListener("keydown", (ev) => {
+      if (POP) {
+        if (ev.key === "ArrowDown" || ev.key === "ArrowUp") {
+          ev.preventDefault();
+          return popMove(ev.key === "ArrowDown" ? 1 : -1);
+        }
+        if (ev.key === "Enter" && POP.active >= 0) {
+          ev.preventDefault();
+          return popAct(POP.active);
+        }
+        if (ev.key === "Escape") {
+          ev.preventDefault();
+          return closePopover();
+        }
+        if (POP.kind === "slash" && !["Shift", "Meta", "Control", "Alt"].includes(ev.key)) closePopover();
+      }
+
+      const mod = ev.metaKey || ev.ctrlKey;
+      if (mod && ev.key.toLowerCase() === "k") {
+        ev.preventDefault();
+        return openPalette();
+      }
+      if (mod && ev.key === ".") {
+        ev.preventDefault();
+        return toggleSidebar();
+      }
+      if (ev.key === "Escape") {
+        if (state.mobileDrawer) return closeMobileDrawer();
+        if (isModalOpen()) return closeModal();
+        if (!document.getElementById("palette").hidden) return closePalette();
+        hidePreview();
+        return;
+      }
+      const editing = ev.target.closest && ev.target.closest("input, textarea, select, [contenteditable=true]");
+      if (ev.key === "?" && !editing && !isModalOpen()) {
+        ev.preventDefault();
+        openShortcuts();
+      }
+    }, true);
+
+    window.addEventListener("resize", () => {
+      if (!isMobileScreen() && state.mobileDrawer) closeMobileDrawer();
+    });
+
+    render();
+  </script>
+</body>
+</html>

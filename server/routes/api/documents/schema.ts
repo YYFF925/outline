@@ -401,6 +401,13 @@ export const DocumentsUpdateSchema = BaseSchema.extend({
     /** Doc title to be updated */
     title: z.string().optional(),
 
+    /** Independent document summary */
+    summary: z
+      .string()
+      .trim()
+      .max(DocumentValidation.maxSummaryLength)
+      .nullish(),
+
     /** Doc text to be updated */
     text: z.string().max(DocumentValidation.maxLength).optional(),
 

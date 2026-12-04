@@ -1,80 +1,34 @@
 import { observer } from "mobx-react";
 import * as React from "react";
+import styled from "styled-components";
 import { DragAndDropProvider } from "~/components/DragAndDrop";
 import ErrorSuspended from "~/scenes/Errors/ErrorSuspended";
-import Layout from "~/components/Layout";
-import RegisterKeyDown from "~/components/RegisterKeyDown";
 import { RightSidebarProvider } from "~/components/RightSidebarContext";
-import Sidebar from "~/components/Sidebar";
-import CollectionFocusedSidebar from "~/components/Sidebar/CollectionFocused";
-import { rootWebMCPActions } from "~/actions/definitions/webmcp";
-import { useCollectionFocusedNav } from "~/hooks/useCollectionFocusedNav";
-import useCurrentTeam from "~/hooks/useCurrentTeam";
-import useKeyDown from "~/hooks/useKeyDown";
-import useWebMCPActions from "~/hooks/useWebMCPActions";
+import { PortalShell } from "~/portal/PortalShell";
 import { usePostLoginPath } from "~/hooks/useLastVisitedPath";
-import usePolicy from "~/hooks/usePolicy";
-import { useLocationSelector } from "~/hooks/useLocationSelector";
 import useStores from "~/hooks/useStores";
 import Logger from "~/utils/Logger";
 import history from "~/utils/history";
-import lazyWithRetry from "@shared/utils/lazyWithRetry";
-import {
-  searchPath,
-  newDocumentPath,
-  settingsPath,
-  homePath,
-} from "~/utils/routeHelpers";
+import { homePath } from "~/utils/routeHelpers";
 import { DocumentContextProvider } from "./DocumentContext";
-import Fade from "./Fade";
-import NotificationBadge from "./NotificationBadge";
 import { PortalContext } from "./Portal";
-import CommandBar from "./CommandBar";
 
-const SettingsSidebar = lazyWithRetry(
-  () => import("~/components/Sidebar/Settings")
-);
-
-type Props = {
+interface Props {
   children?: React.ReactNode;
-};
+}
+
+const LayoutHost = styled.div`
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  height: 100%;
+`;
 
 const AuthenticatedLayout: React.FC<Props> = ({ children }: Props) => {
-  const { ui, auth } = useStores();
-  const collectionFocused = useCollectionFocusedNav();
-  const isSettings = useLocationSelector((location) =>
-    location.pathname.startsWith(settingsPath())
-  );
-  // State rather than a ref, so that portals receive the element once mounted.
+  const { auth } = useStores();
   const [layoutElement, setLayoutElement] =
     React.useState<HTMLDivElement | null>(null);
-  const canCollection = usePolicy(
-    ui.activeCollectionId ?? ui.focusedCollectionId
-  );
-  const team = useCurrentTeam();
   const [spendPostLoginPath] = usePostLoginPath();
-
-  useKeyDown(".", () => ui.toggleCollapsedSidebar(), { metaKey: true });
-  useWebMCPActions(rootWebMCPActions);
-
-  const goToSearch = (ev: KeyboardEvent) => {
-    if (!ev.metaKey && !ev.ctrlKey) {
-      ev.preventDefault();
-      ev.stopPropagation();
-      history.push(searchPath());
-    }
-  };
-
-  const goToNewDocument = (event: KeyboardEvent) => {
-    if (event.metaKey || event.altKey) {
-      return;
-    }
-    const collectionId = ui.activeCollectionId ?? ui.focusedCollectionId;
-    if (!collectionId || !canCollection.createDocument) {
-      return;
-    }
-    history.push(newDocumentPath(collectionId));
-  };
 
   React.useEffect(() => {
     const postLoginPath = spendPostLoginPath();
@@ -95,35 +49,14 @@ const AuthenticatedLayout: React.FC<Props> = ({ children }: Props) => {
     return <ErrorSuspended />;
   }
 
-  const sidebar = (
-    <Fade>
-      <React.Suspense fallback={null}>
-        {isSettings && <SettingsSidebar />}
-      </React.Suspense>
-      <div style={isSettings ? { display: "none" } : undefined}>
-        {collectionFocused ? <CollectionFocusedSidebar /> : <Sidebar />}
-      </div>
-    </Fade>
-  );
-
   return (
     <DocumentContextProvider>
       <RightSidebarProvider>
         <PortalContext.Provider value={layoutElement}>
           <DragAndDropProvider>
-            <Layout
-              title={team.name}
-              sidebar={sidebar}
-              sidebarCanCollapse={!isSettings}
-              ref={setLayoutElement}
-            >
-              <RegisterKeyDown trigger="n" handler={goToNewDocument} />
-              <RegisterKeyDown trigger="t" handler={goToSearch} />
-              <RegisterKeyDown trigger="/" handler={goToSearch} />
-              {children}
-              <CommandBar />
-              <NotificationBadge />
-            </Layout>
+            <LayoutHost ref={setLayoutElement}>
+              <PortalShell>{children}</PortalShell>
+            </LayoutHost>
           </DragAndDropProvider>
         </PortalContext.Provider>
       </RightSidebarProvider>

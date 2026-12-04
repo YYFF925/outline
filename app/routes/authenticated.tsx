@@ -2,7 +2,9 @@ import { observer } from "mobx-react";
 import { Suspense, useEffect } from "react";
 import type { RouteComponentProps } from "react-router-dom";
 import { Switch, Redirect, matchPath, useHistory } from "react-router-dom";
-import DocumentNew from "~/scenes/DocumentNew";
+import styled from "styled-components";
+import { UserPreference } from "@shared/types";
+import { ProsemirrorDataHelper } from "@shared/utils/ProsemirrorDataHelper";
 import Error404 from "~/scenes/Errors/Error404";
 import AuthenticatedLayout from "~/components/AuthenticatedLayout";
 import CenteredContent from "~/components/CenteredContent";
@@ -10,10 +12,20 @@ import PlaceholderDocument from "~/components/PlaceholderDocument";
 import Route from "~/components/ProfiledRoute";
 import { SplitView } from "~/components/SplitView";
 import WebsocketProvider from "~/components/WebsocketProvider";
+import { usePortalShell } from "~/portal/PortalContext";
+import { PortalBrowseScene } from "~/portal/scenes/PortalBrowseScene";
+import { PortalDocumentScene } from "~/portal/scenes/PortalDocumentScene";
+import { PortalHomeScene } from "~/portal/scenes/PortalHomeScene";
+import { PortalSettingsScene } from "~/portal/scenes/PortalSettingsScene";
+import {
+  PortalArchiveScene,
+  PortalDraftsScene,
+  PortalTrashScene,
+} from "~/portal/scenes/PortalUtilityScenes";
 import useCurrentTeam from "~/hooks/useCurrentTeam";
 import usePolicy from "~/hooks/usePolicy";
+import useStores from "~/hooks/useStores";
 import useQueryNotices from "~/hooks/useQueryNotices";
-import useKeyboardShortcutsQuery from "~/hooks/useKeyboardShortcutsQuery";
 import lazy from "@shared/utils/lazyWithRetry";
 import * as Scenes from "./scenes";
 import {
@@ -45,19 +57,113 @@ const RedirectDocument = ({
   />
 );
 
+const RedirectCollectionNew = ({
+  match,
+}: RouteComponentProps<{ collectionSlug: string }>) => (
+  <Redirect to={`/collection/${match.params.collectionSlug}`} />
+);
+
+function PortalSearchRedirect({
+  match,
+}: RouteComponentProps<{ query?: string }>) {
+  const portal = usePortalShell();
+  const history = useHistory();
+  const initialQuery = match.params.query
+    ? decodeURIComponent(match.params.query)
+    : "";
+
+  useEffect(() => {
+    history.replace(homePath());
+    portal.openPalette(initialQuery);
+  }, [history, initialQuery, portal]);
+
+  return null;
+}
+
+function PortalNewDraftRedirect() {
+  const { auth, documents } = useStores();
+  const history = useHistory();
+
+  useEffect(() => {
+    let active = true;
+    const defaultFullWidth = Boolean(
+      auth.user?.getPreference(UserPreference.FullWidthDocuments, false)
+    );
+    void documents
+      .create({
+        title: "",
+        collectionId: null,
+        data: ProsemirrorDataHelper.getEmpty(),
+        fullWidth: defaultFullWidth,
+      })
+      .then((draft) => {
+        if (active) {
+          history.replace(draft.path);
+        }
+      });
+    return () => {
+      active = false;
+    };
+  }, [auth.user, documents, history]);
+
+  return (
+    <CenteredContent>
+      <PlaceholderDocument />
+    </CenteredContent>
+  );
+}
+
+const LegacySettingsScroll = styled.div`
+  flex: 1;
+  min-width: 0;
+  min-height: 0;
+  overflow-y: auto;
+  background: var(--background);
+`;
+
+function LegacySettingsWrapper() {
+  const portal = usePortalShell();
+  const history = useHistory();
+
+  useEffect(() => {
+    portal.setActiveDomainId(null);
+    portal.setSubbarAutoHideDocKey(null);
+    portal.setPaletteContextCommand(null);
+    portal.setSubbarConfig({
+      visible: true,
+      breadcrumbs: [
+        {
+          id: "home",
+          label: "首页",
+          onClick: () => history.push(homePath()),
+        },
+        {
+          id: "settings",
+          label: "设置",
+          onClick: () => history.push(settingsPath()),
+        },
+        { id: "legacy-settings", label: "高级设置" },
+      ],
+    });
+  }, [history, portal]);
+
+  return (
+    <LegacySettingsScroll>
+      <SettingsRoutes />
+    </LegacySettingsScroll>
+  );
+}
+
 /**
  * The authenticated routes are all the routes of the application that require
  * the user to be logged in.
  */
 function AuthenticatedRoutes() {
   useQueryNotices();
-  useKeyboardShortcutsQuery();
   const team = useCurrentTeam();
   const can = usePolicy(team);
   const history = useHistory();
 
-  // Warm the editor chunks alongside the scene chunk so a document can render
-  // as soon as its data arrives.
   useEffect(() => {
     if (
       matchPath(history.location.pathname, {
@@ -85,27 +191,20 @@ function AuthenticatedRoutes() {
                 <Route
                   exact
                   path={draftsPath()}
-                  component={Scenes.Drafts.Component}
+                  component={PortalDraftsScene}
                 />
               )}
               {can.createDocument && (
                 <Route
                   exact
                   path={archivePath()}
-                  component={Scenes.Archive.Component}
+                  component={PortalArchiveScene}
                 />
               )}
               {can.createDocument && (
-                <Route
-                  exact
-                  path={trashPath()}
-                  component={Scenes.Trash.Component}
-                />
+                <Route exact path={trashPath()} component={PortalTrashScene} />
               )}
-              <Route
-                path={`${homePath()}/:tab?`}
-                component={Scenes.Home.Component}
-              />
+              <Route path={`${homePath()}/:tab?`} component={PortalHomeScene} />
               <Redirect from="/dashboard" to={homePath()} />
               <Redirect exact from="/starred" to={homePath()} />
               <Redirect
@@ -117,19 +216,19 @@ function AuthenticatedRoutes() {
               <Route
                 exact
                 path={`/collection/${collectionSlug}/new`}
-                component={DocumentNew}
+                component={RedirectCollectionNew}
               />
               <Route
                 exact
                 path={`/collection/${collectionSlug}/overview/edit`}
-                component={Scenes.Collection.Component}
+                component={PortalBrowseScene}
               />
               <Route
                 exact
                 path={`/collection/${collectionSlug}/:tab?`}
-                component={Scenes.Collection.Component}
+                component={PortalBrowseScene}
               />
-              <Route exact path="/doc/new" component={DocumentNew} />
+              <Route exact path="/doc/new" component={PortalNewDraftRedirect} />
               <Route
                 exact
                 path={`/d/${documentSlug}`}
@@ -138,22 +237,21 @@ function AuthenticatedRoutes() {
               <Route
                 exact
                 path={`/doc/${documentSlug}/history/:revisionId?`}
-                component={Scenes.Document.Component}
+                component={PortalDocumentScene}
               />
-
               <Route
                 exact
                 path={`/doc/${documentSlug}/edit`}
-                component={Scenes.Document.Component}
+                component={PortalDocumentScene}
               />
               <Route
                 path={`/doc/${documentSlug}`}
-                component={Scenes.Document.Component}
+                component={PortalDocumentScene}
               />
               <Route
                 exact
                 path={`${searchPath()}/:query?`}
-                component={Scenes.Search.Component}
+                component={PortalSearchRedirect}
               />
               {env.isDevelopment && (
                 <Route exact path={debugPath()} component={Debug} />
@@ -166,7 +264,15 @@ function AuthenticatedRoutes() {
                 />
               )}
               <Route exact path="/404" component={Error404} />
-              <SettingsRoutes />
+              <Route
+                exact
+                path={settingsPath()}
+                component={PortalSettingsScene}
+              />
+              <Route
+                path={`${settingsPath()}/:subpath+`}
+                component={LegacySettingsWrapper}
+              />
               <Route component={Error404} />
             </Switch>
           </SplitView>

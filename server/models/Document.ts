@@ -345,13 +345,14 @@ class Document extends ArchivableModel<
   @Column(DataType.STRING)
   title: string;
 
+  @AllowNull
   @Length({
     max: DocumentValidation.maxSummaryLength,
     msg: `Document summary must be ${DocumentValidation.maxSummaryLength} characters or less`,
   })
   @Column(DataType.STRING)
   @SkipChangeset
-  summary: string;
+  summary: string | null;
 
   /** The reason this document is archived or deleted. */
   @Length({ max: DeprecationValidation.maxReasonLength })

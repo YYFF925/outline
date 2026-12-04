@@ -147,6 +147,13 @@ export default class Document extends ArchivableModel implements Searchable {
   @observable
   title: string;
 
+  /**
+   * Independent summary of the document.
+   */
+  @Field
+  @observable
+  summary: string | null = null;
+
   /** The reason this document is archived or deleted. */
   @observable
   deprecatedReason: string | null = null;

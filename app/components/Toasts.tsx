@@ -11,15 +11,18 @@ function Toasts() {
   return (
     <StyledToaster
       resolvedTheme={ui.resolvedTheme as ResolvedTheme}
+      position="bottom-right"
       closeButton
+      style={{ zIndex: 80 }}
       toastOptions={{
-        duration: 5000,
+        duration: 2200,
         style: {
-          color: theme.toastText,
-          background: theme.toastBackground,
-          border: `1px solid ${theme.divider}`,
-          fontFamily: theme.fontFamily,
-          fontSize: "14px",
+          color: `var(--foreground, ${theme.toastText})`,
+          background: `var(--card, ${theme.toastBackground})`,
+          border: `1px solid var(--border, ${theme.divider})`,
+          fontFamily: `var(--portal-font, ${theme.fontFamily})`,
+          fontSize: "13px",
+          borderRadius: "8px",
         },
       }}
     />
