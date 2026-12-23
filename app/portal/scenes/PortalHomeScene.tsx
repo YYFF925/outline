@@ -10,7 +10,7 @@ import history from "~/utils/history";
 import { usePortalShell } from "../PortalContext";
 import { StarIcon } from "../components/PortalIcons";
 import { DomainFormModal } from "../modals/DomainFormModal";
-import { getPortalDomainIcon, resolveDocumentRoute } from "../utils/hierarchy";
+import { resolveDocumentRoute } from "../utils/hierarchy";
 import {
   extractPlainTextFromProsemirror,
   formatPortalRelativeTime,
@@ -92,7 +92,7 @@ export const PortalHomeScene = observer(function PortalHomeScene() {
         return "知识库";
       }
 
-      const prefix = `${getPortalDomainIcon(col.icon)} ${col.name}`;
+      const prefix = col.name;
       const pathNodes = col.pathToDocument(doc.id);
       if (pathNodes.length <= 1) {
         return prefix;
@@ -229,7 +229,6 @@ export const PortalHomeScene = observer(function PortalHomeScene() {
                   onClick={() => handleOpenDomain(col)}
                 >
                   <DomainCardHeader>
-                    <DomainEmoji>{getPortalDomainIcon(col.icon)}</DomainEmoji>
                     <DomainTitle>{col.name}</DomainTitle>
                   </DomainCardHeader>
                   <DomainDesc>
@@ -465,11 +464,6 @@ const DomainCardHeader = styled.div`
   align-items: center;
   gap: 8px;
   width: 100%;
-`;
-
-const DomainEmoji = styled.span`
-  font-size: 16px;
-  line-height: 1;
 `;
 
 const DomainTitle = styled.span`

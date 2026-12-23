@@ -24,6 +24,7 @@ import PageTitle from "~/components/PageTitle";
 import PlaceholderDocument from "~/components/PlaceholderDocument";
 import type { Editor as SharedEditor } from "~/editor";
 import { withUIExtensions } from "~/editor/extensions";
+import { useComputed } from "~/hooks/useComputed";
 import useStores from "~/hooks/useStores";
 import type { Properties } from "~/types";
 import history from "~/utils/history";
@@ -56,7 +57,6 @@ import { UnitFormModal } from "../modals/UnitFormModal";
 import {
   classifyCollectionRoots,
   collectionCategoryPath,
-  getPortalDomainIcon,
   resolveDocumentRoute,
   resolveDocumentTier,
 } from "../utils/hierarchy";
@@ -139,7 +139,14 @@ const PortalDocumentStage = observer(function PortalDocumentStage({
   routeRevisionId,
 }: StageProps) {
   const { collections, documents, auth, ui } = useStores();
-  const portal = usePortalShell();
+  const {
+    setActiveDomainId,
+    setArticleScrollElement,
+    setSubbarAutoHideDocKey,
+    setPaletteContextCommand,
+    toggleMobileDrawer,
+    setSubbarConfig,
+  } = usePortalShell();
   const documentContext = useDocumentContext();
   const editorRef = React.useRef<SharedEditor>(null);
   const titleRef = React.useRef<RefHandle>(null);
@@ -259,7 +266,7 @@ const PortalDocumentStage = observer(function PortalDocumentStage({
     ? collections.get(document.collectionId)
     : undefined;
 
-  const tier = React.useMemo(
+  const tier = useComputed(
     () => resolveDocumentTier(document, collection, docsById),
     [collection, docsById, document]
   );
@@ -277,9 +284,9 @@ const PortalDocumentStage = observer(function PortalDocumentStage({
 
   // Sync active Domain highlight, Subbar auto-hide scroll ref, and context command.
   React.useEffect(() => {
-    portal.setActiveDomainId(document.collectionId ?? null);
-    portal.setArticleScrollElement(articleEl);
-    portal.setSubbarAutoHideDocKey(document.id);
+    setActiveDomainId(document.collectionId ?? null);
+    setArticleScrollElement(articleEl);
+    setSubbarAutoHideDocKey(document.id);
 
     if (tier.kind === "unit-home" || tier.kind === "unit-doc") {
       const targetUnitId = tier.unitRoot.id;
@@ -287,7 +294,7 @@ const PortalDocumentStage = observer(function PortalDocumentStage({
       const defaultFullWidth = Boolean(
         auth.user?.getPreference(UserPreference.FullWidthDocuments, false)
       );
-      portal.setPaletteContextCommand({
+      setPaletteContextCommand({
         id: "cmd-new-doc-in-unit",
         label: `在「${tier.unitRoot.title}」中新建文档`,
         onRun: () => {
@@ -309,12 +316,12 @@ const PortalDocumentStage = observer(function PortalDocumentStage({
         },
       });
     } else {
-      portal.setPaletteContextCommand(null);
+      setPaletteContextCommand(null);
     }
 
     return () => {
-      portal.setSubbarAutoHideDocKey(null);
-      portal.setPaletteContextCommand(null);
+      setSubbarAutoHideDocKey(null);
+      setPaletteContextCommand(null);
     };
   }, [
     articleEl,
@@ -322,7 +329,10 @@ const PortalDocumentStage = observer(function PortalDocumentStage({
     document.collectionId,
     document.id,
     documents,
-    portal,
+    setActiveDomainId,
+    setArticleScrollElement,
+    setSubbarAutoHideDocKey,
+    setPaletteContextCommand,
     tier,
   ]);
 
@@ -556,7 +566,6 @@ const PortalDocumentStage = observer(function PortalDocumentStage({
         base.push({
           id: tier.collection.id,
           label: tier.collection.name,
-          icon: getPortalDomainIcon(tier.collection.icon),
           onClick: () => navigateToDomainDefault(tier.collection),
         });
         base.push({
@@ -571,14 +580,7 @@ const PortalDocumentStage = observer(function PortalDocumentStage({
     }
 
     if (tier.kind === "unit-home" || tier.kind === "unit-doc") {
-      const list: BreadcrumbPart[] = [
-        { id: "home", label: "首页", onClick: () => history.push(homePath()) },
-        {
-          id: tier.collection.id,
-          label: tier.collection.name,
-          icon: getPortalDomainIcon(tier.collection.icon),
-          onClick: () => navigateToDomainDefault(tier.collection),
-        },
+      return [
         {
           id: tier.category.id,
           label: tier.category.title,
@@ -587,31 +589,7 @@ const PortalDocumentStage = observer(function PortalDocumentStage({
               collectionCategoryPath(tier.collection, tier.category.id)
             ),
         },
-        {
-          id: tier.unitRoot.id,
-          label: documents.get(tier.unitRoot.id)?.title || tier.unitRoot.title,
-          onClick: () =>
-            history.push(
-              documents.get(tier.unitRoot.id)?.path ?? tier.unitRoot.url
-            ),
-        },
       ];
-
-      for (const anc of tier.ancestors) {
-        list.push({
-          id: anc.id,
-          label: documents.get(anc.id)?.title || anc.title,
-          onClick: () => history.push(documents.get(anc.id)?.path ?? anc.url),
-        });
-      }
-
-      if (tier.kind === "unit-doc") {
-        list.push({
-          id: document.id,
-          label: document.title || "未命名文档",
-        });
-      }
-      return list;
     }
 
     const base: BreadcrumbPart[] = [
@@ -621,7 +599,6 @@ const PortalDocumentStage = observer(function PortalDocumentStage({
       base.push({
         id: collection.id,
         label: collection.name,
-        icon: getPortalDomainIcon(collection.icon),
         onClick: () => navigateToDomainDefault(collection),
       });
     }
@@ -632,7 +609,6 @@ const PortalDocumentStage = observer(function PortalDocumentStage({
     document.id,
     document.isDraft,
     document.title,
-    documents,
     navigateToDomainDefault,
     tier,
   ]);
@@ -781,12 +757,12 @@ const PortalDocumentStage = observer(function PortalDocumentStage({
 
   const handleToggleUnitSidebar = React.useCallback(() => {
     if (window.innerWidth < 768) {
-      portal.toggleMobileDrawer();
+      toggleMobileDrawer();
       return;
     }
 
     ui.toggleCollapsedSidebar();
-  }, [portal, ui]);
+  }, [toggleMobileDrawer, ui]);
 
   React.useEffect(() => {
     const saveText =
@@ -800,7 +776,7 @@ const PortalDocumentStage = observer(function PortalDocumentStage({
       document.collectionId && document.parentDocumentId
     );
 
-    portal.setSubbarConfig({
+    setSubbarConfig({
       visible: true,
       breadcrumbs,
       showSidebarToggle: showUnitSidebar,
@@ -870,7 +846,7 @@ const PortalDocumentStage = observer(function PortalDocumentStage({
     handleToggleStar,
     handleToggleUnitSidebar,
     menuItems,
-    portal,
+    setSubbarConfig,
     saveBadgeState,
     showUnitSidebar,
     tocVisible,
@@ -952,7 +928,7 @@ const PortalDocumentStage = observer(function PortalDocumentStage({
     return findChildren(tier.unitRoot.children ?? []);
   }, [document.id, tier]);
 
-  const domainCategories = React.useMemo(() => {
+  const domainCategories = useComputed(() => {
     if (!collection) {
       return [];
     }

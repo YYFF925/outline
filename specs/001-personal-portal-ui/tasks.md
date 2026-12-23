@@ -66,13 +66,13 @@ description: "Task list for 个人知识门户与三栏阅读界面 (001-persona
 ### Implementation for User Story 1
 
 - [X] T014 [P] [US1] 在 `app/portal/components/PortalContextMenus.tsx` 实现基于 Radix Popover/ContextMenu（`z-index: 70`）的通用上下文菜单组件，承载顶栏领域右键菜单（`编辑领域`/`删除领域`）、头像下拉菜单（实时计数 `草稿箱`/`归档`/`回收站`、`深色模式` ✓、`键盘快捷键 ?`、`设置`）及共享 `···` 菜单渲染器
-- [X] T015 [P] [US1] 在 `app/portal/modals/DomainFormModal.tsx` 实现新建/编辑领域弹窗（Emoji 图标输入默认 `"📁"`、必填去空校验 `name` 空提交聚焦并 Toast `"请填写名称"`、可选 3 行 `description`、支持 `⌘Enter`/`Ctrl+Enter` 提交）
+- [X] T015 [P] [US1] 在 `app/portal/modals/DomainFormModal.tsx` 实现新建/编辑领域弹窗（必填去空校验 `name` 空提交聚焦并 Toast `"请填写名称"`、可选 3 行 `description`、支持 `⌘Enter`/`Ctrl+Enter` 提交）
 - [X] T016 [P] [US1] 在 `app/portal/modals/PublishDraftModal.tsx` 实现「归类并发布」弹窗（目标知识单元 `<select>` 列出全库 `领域 / 分类 / 单元`，无可用单元时拦截并 Toast `"暂无可发布的目标知识单元"`，提交调用 `doc.save({ collectionId, parentDocumentId }, { publish: true })`）
-- [X] T017 [US1] 在 `app/portal/components/PortalTopbar.tsx` 实现 `48px` 全局顶栏（`Fei Wiki` 回 `/home`、横向可滚动 `.chip-scroll` 领域芯片展示 Emoji 图标与 `.soft-active` 选中态、右键管理含非空拦截 `"领域下还有分类，请先移走或删除"` 及后端 `checkLastCollection` 异常 Toast 提示、末尾 `22×22px` `+` 按钮、响应式搜索触发器 `<640px` 仅图标/`176px`/`224px` 含 `⌘K`、`32×32px` 头像按钮；依赖 T014、T015）
-- [X] T018 [US1] 在 `app/portal/components/PortalSubbar.tsx` 实现 `44px` 上下文副栏（`home` 视图隐藏、左侧抽屉/折叠按钮与可点击 `--link` 悬停下划线超链接面包屑 `首页 / 领域 / 分类 / 知识单元 / 上级文档`、右侧上下文操作插槽、`.subbar-hidden` 平滑收起动画）
+- [X] T017 [US1] 在 `app/portal/components/PortalTopbar.tsx` 实现 `48px` 全局顶栏（`Fei Wiki` 回 `/home`、横向可滚动 `.chip-scroll` 领域标签支持纯文字、横向拖动排序与 `.soft-active` 选中态、右键管理含非空拦截 `"领域下还有分类，请先移走或删除"` 及后端 `checkLastCollection` 异常 Toast 提示、末尾 `22×22px` `+` 按钮、响应式搜索触发器 `<640px` 仅图标/`176px`/`224px` 含 `⌘K`、`32×32px` 头像按钮；依赖 T014、T015）
+- [X] T018 [US1] 在 `app/portal/components/PortalSubbar.tsx` 实现 `44px` 上下文副栏（首页与领域页隐藏、单元及子文档左侧显示侧栏开关和分类返回链接、右侧上下文操作插槽、`.subbar-hidden` 平滑收起动画）
 - [X] T019 [US1] 在 `app/portal/components/PortalCommandPalette.tsx` 实现 `⌘K` / `Ctrl+K` 全局搜索与命令面板（`z-index: 50`，空输入展示最近浏览前 5 条与上下文感知命令，支持传入初始查询词，有输入时防抖调用 `documents.search({ query, limit: 20 })` 并高亮 `<mark>` 命中片段与完整路径，支持 `↑`/`↓`/`Enter`/`Esc`，无结果提示 `"没有找到与「{q}」相关的内容"`，零文档图标）
 - [X] T020 [US1] 在 `app/portal/PortalShell.tsx` 实现 `#portal-app` 全视口容器与门户 UI 上下文（管理副栏插槽与自动显隐、`?category` 选择记忆、`<768px` 覆盖式抽屉在选定/点击遮罩/`Esc`/视口放大至 `>=768px` 时自动关闭、静默预拉取草稿/归档/回收站数量驱动头像菜单实时计数、挂载 `PortalThemeStyle` / `PortalTopbar` / `PortalSubbar` / `PortalCommandPalette` / `usePortalShortcuts`；依赖 T002、T012、T013、T017、T018、T019）
-- [X] T021 [P] [US1] 在 `app/portal/scenes/PortalHomeScene.tsx` 实现门户首页（`max-w-6xl` 单栏滚动，按有数据板块顺序渲染 `继续阅读` 最多 4 张卡片、`收藏` 1/2/3 列列表带 `#f5b301` 星标、`知识领域` 1/2/4 列卡片网格含图标/简介/单元数、`最近更新` 最多 8 项含完整路径与相对时间，空板块自动隐藏，零文档图标）
+- [X] T021 [P] [US1] 在 `app/portal/scenes/PortalHomeScene.tsx` 实现门户首页（`max-w-6xl` 单栏滚动，按有数据板块顺序渲染 `继续阅读` 最多 4 张卡片、`收藏` 1/2/3 列列表带 `#f5b301` 星标、`知识领域` 1/2/4 列卡片网格含名称/简介/单元数、`最近更新` 最多 8 项含完整路径与相对时间，空板块自动隐藏，零文档图标）
 - [X] T022 [US1] 在 `app/portal/scenes/PortalUtilityScenes.tsx` 实现 `max-w-4xl` 居中单栏个人实用视图：`PortalDraftsScene`（副栏 `+ 新建草稿`、每行按归属显示 `归类发布` 或 `发布`、空态 `"暂无草稿"`）、`PortalArchiveScene`（`知识单元`/`文档` 类型徽标、降级回退恢复、删除、空态 `"归档列表为空"`）与 `PortalTrashScene`（保留 30 天提示、副栏红色 `清空回收站` 确认、恢复与彻底删除、空态 `"回收站为空"`；依赖 T013、T016）
 - [X] T023 [P] [US1] 在 `app/portal/scenes/PortalSettingsScene.tsx` 实现 `max-w-4xl` 居中个人设置页（仅保留 3 组卡片：显示名称 `users.update` + 深色模式 `ui.setTheme`、只读“阅读即编辑已开启”提示 + 默认全宽阅读 `UserPreference.FullWidthDocuments`、全库导出 Markdown `collections.export_all` + `ui.showExportToast`）
 - [X] T024 [US1] 在 `app/portal/scenes/PortalDocumentScene.tsx` 实现基础文档舞台与游离/预归属草稿单栏编辑（复用原生 `DataLoader`、`useDocumentSave`、`DocumentEditor` 及隐藏图标后的 `DocumentTitle`，强制原地无缝编辑无编辑/完成按钮；去除社交/协同元信息仅保留标题、`更新于 ...` 与 `草稿` 徽标；副栏展示 `首页 / 草稿箱 / [未归类草稿 | 领域 / 单元]`、自动保存态 `"保存中…"` → `"已保存"`、`归类并发布`/`发布到单元` 主按钮与草稿 `···` 菜单；依赖 T012、T013、T016、T020）
@@ -92,8 +92,8 @@ description: "Task list for 个人知识门户与三栏阅读界面 (001-persona
 
 - [X] T026 [P] [US2] 在 `app/portal/modals/CategoryFormModal.tsx` 实现新建/编辑分类弹窗（必填 `name` 聚焦与空提交 Toast 校验；新建时先调用 `documents.create` 创建空正文分类再按需调用 `doc.save({ summary })` 写入可选 `说明`，编辑时直接 `doc.save({ title, summary })`，避免新建空分类被 FR-006 误判为平铺知识单元）
 - [X] T027 [P] [US2] 在 `app/portal/modals/UnitFormModal.tsx` 实现新建/编辑知识单元弹窗（必填 `title`、可选独立 `summary` 上限 `1000` 字符、当前领域内所属分类 `<select>`；当目标分类为 `__virtual_default__` 时调用 `promoteVirtualDefaultCategory` 完成升格与迁移；实体分类新建时先 `documents.create` 再按需 `doc.save({ summary })`，保存后直接跳转进入单元首页并聚焦正文；依赖 T009）
-- [X] T028 [P] [US2] 在 `app/portal/modals/MoveTargetModal.tsx` 实现「移动到…」弹窗（支持知识单元跨分类移动与内部文档跨目标知识单元移动，调用 `documents.move`）
-- [X] T029 [US2] 在 `app/portal/components/PortalCategorySidebar.tsx` 实现领域页左侧分类栏（桌面 `240px` / `<768px` `268px` 抽屉；直接渲染分类列表，不显示「分类」标题与「全部」聚合项，不放置草稿箱/归档/回收站；右侧单元计数在悬停时切换为 `···` 菜单含 `编辑名称与说明` / 非空拦截 `"分类下还有知识单元，请先移走"` 的 `删除分类`；虚拟「默认」分类隐藏 `···` 且禁用拖拽；采用 `.soft-active` + `.bar-active`；支持 `@dnd-kit/sortable` 同级拖拽排序并调用 `computeReorderApiIndex` + `ensureCollectionIndexSort`；底部提供 `+ 新建分类`；零图标；依赖 T008、T009、T014、T026）
+- [X] T028 [P] [US2] 在 `app/portal/modals/MoveTargetModal.tsx` 实现「移动到…」弹窗（支持知识单元及其下级文档在同领域或跨领域的分类间移动，内部文档可跨知识单元移动，调用 `documents.move`）
+- [X] T029 [US2] 在 `app/portal/components/PortalCategorySidebar.tsx` 实现领域页左侧分类栏（桌面 `240px` / `<768px` `268px` 抽屉；直接渲染分类列表，不显示「分类」标题与「全部」聚合项，不放置草稿箱/归档/回收站；右侧单元计数在悬停时切换为 `···` 菜单含 `编辑名称与说明` / `删除分类`（确认后将分类和下级内容一并移入回收站）；虚拟「默认」分类隐藏 `···` 且禁用拖拽；采用 `.soft-active` + `.bar-active`；支持 `@dnd-kit/sortable` 同级拖拽排序并调用 `computeReorderApiIndex` + `ensureCollectionIndexSort`；底部提供 `+ 新建分类`；零图标；依赖 T008、T009、T014、T026）
 - [X] T030 [US2] 在 `app/portal/scenes/PortalBrowseScene.tsx` 实现领域浏览页主区（挂载时调用 `collection.fetchDocuments()` 并分页拉取 `documents.fetchPage({ collectionId, limit: 100 })`；同步 URL `?category=<id>` 并默认选中首项；主区顶部展示分类标题、分类说明及右侧 `+ 新建知识单元`；下方卡片网格按 `<640/640/1024/1280/1536px` 自适应 `1–5` 列铺满宽度且支持 `@dnd-kit/sortable` 同分类内拖拽排序；卡片仅渲染纯文字标题 + 独立 `summary`/空占位 `"暂无简介"` + `更新于 ...`，零图标/零篇数/零箭头；悬停 `···` 菜单阻止事件冒泡进入卡片，支持编辑/移动/递归复制/`归档`/`删除`；空领域提示 `"这个领域还没有分类"`，空分类提示 `"这个分类还没有知识单元"`；依赖 T027、T028、T029）
 - [X] T031 [US2] 在 `app/routes/authenticated.tsx` 将 `/collection/:collectionSlug` 路由接入 `PortalBrowseScene`（依赖 T030）
 
@@ -131,7 +131,7 @@ description: "Task list for 个人知识门户与三栏阅读界面 (001-persona
 
 - [X] T039 [P] [US4] 在 `app/portal/styles/PortalThemeStyle.ts` 与 `app/components/Toasts.tsx` 校验并微调浅/深色主题对比度、卡片悬停边框/阴影、低饱和选中态及右下角 Toast 定位样式（`bottom-5 right-5`、`z-index: 80`、`2200ms` 淡出）
 - [X] T040 [P] [US4] 在 `app/portal/PortalShell.tsx`、`app/portal/scenes/PortalBrowseScene.tsx` 与 `app/portal/scenes/PortalDocumentScene.tsx` 校验全部响应式断点行为（`<640px` 搜索仅图标、`<768px` 抽屉 `z-50` + 遮罩 `z-40` + `.doc-wrap` `28px 20px 100px` + 选定/遮罩/`Esc`/升宽自动关闭、`<1024px` 隐藏右栏 TOC 与按钮、`1440px`/`2560px+` 全宽铺满）
-- [X] T041 [US4] 全面巡检 `app/portal/` 下全部场景、弹窗与菜单，清除任何团队协作/权限/分享/计费/开发注释残留文案，核实全站仅一级领域保留图标及空状态文案与 `contracts/routes-and-shell.md` 完全一致（依赖 T039、T040）
+- [X] T041 [US4] 全面巡检 `app/portal/` 下全部场景、弹窗与菜单，清除任何团队协作/权限/分享/计费/开发注释残留文案，核实全站领域和文档均不显示图标及空状态文案与 `contracts/routes-and-shell.md` 完全一致（依赖 T039、T040）
 
 **Checkpoint**: User Story 4 完成，全站达到原型级视觉一致性与纯净个人体验
 
@@ -220,7 +220,7 @@ Task: "T035 [P] [US3] Implement HistoryModal in app/portal/modals/HistoryModal.t
 - [X] T050 Add the `"收起侧栏" / "展开侧栏"` (`Ctrl+.`) command to `baseCommands` in `app/portal/components/PortalCommandPalette.tsx` per US1/AC5 (missing)
 - [X] T051 Link the Domain breadcrumb in `app/portal/scenes/PortalDocumentScene.tsx` to enter the Domain's default first category (resetting/specifying `?category=` instead of falling back to `portal.getSelectedCategory(collection.id)`) per US1/AC4, FR-003, plan: contracts/routes-and-shell.md §4.1 (contradicts)
 - [X] T052 Wrap legacy `SettingsRoutes` in an `overflow-y: auto` scroll container and reset Subbar state when mounting legacy settings routes in `app/routes/authenticated.tsx` so long pages scroll properly inside `PortalShell` without stale breadcrumbs per FR-013, plan: contracts/routes-and-shell.md §1 (partial)
-- [X] T053 Add a safe domain icon display helper using `determineIconType` from `shared/utils/icon.ts` and apply it across portal domain icon render sites (`PortalTopbar.tsx`, `PortalHomeScene.tsx`, `PortalBrowseScene.tsx`, `PortalDocumentScene.tsx`, `PortalCommandPalette.tsx`, `PortalDocFooter.tsx`, `MoveTargetModal.tsx`, `PublishDraftModal.tsx`, `DomainFormModal.tsx`, `PortalUtilityScenes.tsx`) so non-Emoji Outline icons (SVG names / custom UUIDs) fall back cleanly instead of rendering raw strings per FR-001, Constitution I/IV (partial)
+- [X] T053 领域名称统一用纯文本。删除旧图标回退逻辑，保留数据库中的历史图标值。
 - [X] T054 Update the Subbar `···` overflow menu in `app/portal/scenes/PortalDocumentScene.tsx` to render `恢复` / `彻底删除` instead of active-document actions when viewing an archived or trashed document (`document.isArchived || document.isDeleted`) per plan: data-model.md §2.3 (partial)
 
 

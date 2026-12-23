@@ -23,15 +23,17 @@ import Error404 from "~/scenes/Errors/Error404";
 import PlaceholderDocument from "~/components/PlaceholderDocument";
 import useStores from "~/hooks/useStores";
 import history from "~/utils/history";
-import { homePath } from "~/utils/routeHelpers";
 import { usePortalShell } from "../PortalContext";
 import { PortalCategorySidebar } from "../components/PortalCategorySidebar";
 import {
   PortalDropdownMenu,
   type PortalMenuItem,
 } from "../components/PortalContextMenus";
-import { DotsIcon } from "../components/PortalIcons";
-import { SubbarActionButton } from "../components/PortalSubbar";
+import { DotsIcon, SidebarToggleIcon } from "../components/PortalIcons";
+import {
+  SubbarActionButton,
+  SubbarIconButton,
+} from "../components/PortalSubbar";
 import { CategoryFormModal } from "../modals/CategoryFormModal";
 import { ConfirmDeleteModal } from "../modals/ConfirmDeleteModal";
 import { MoveTargetModal } from "../modals/MoveTargetModal";
@@ -39,7 +41,6 @@ import { UnitFormModal } from "../modals/UnitFormModal";
 import {
   classifyCollectionRoots,
   collectionCategoryPath,
-  getPortalDomainIcon,
   type PortalUnitNode,
 } from "../utils/hierarchy";
 import {
@@ -65,7 +66,15 @@ export const PortalBrowseScene = observer(function PortalBrowseScene({
   location,
 }: RouteComponentProps<Params>) {
   const { collections, documents } = useStores();
-  const portal = usePortalShell();
+  const {
+    getSelectedCategory,
+    setSelectedCategory,
+    setActiveDomainId,
+    setSubbarAutoHideDocKey,
+    setSubbarConfig,
+    setPaletteContextCommand,
+    toggleMobileDrawer,
+  } = usePortalShell();
   const { collectionSlug } = match.params;
   const [loading, setLoading] = React.useState(true);
   const [notFound, setNotFound] = React.useState(false);
@@ -164,7 +173,7 @@ export const PortalBrowseScene = observer(function PortalBrowseScene({
     }
 
     if (collection) {
-      const remembered = portal.getSelectedCategory(collection.id);
+      const remembered = getSelectedCategory(collection.id);
       if (remembered) {
         const matched = categories.find((c) => c.id === remembered);
         if (matched) {
@@ -174,55 +183,22 @@ export const PortalBrowseScene = observer(function PortalBrowseScene({
     }
 
     return categories[0];
-  }, [categories, collection, portal, queryCategoryParam]);
+  }, [categories, collection, getSelectedCategory, queryCategoryParam]);
 
   React.useEffect(() => {
     if (collection && activeCategory) {
-      portal.setSelectedCategory(collection.id, activeCategory.id);
+      setSelectedCategory(collection.id, activeCategory.id);
     }
-  }, [activeCategory, collection, portal]);
+  }, [activeCategory, collection, setSelectedCategory]);
 
   React.useEffect(() => {
-    portal.setActiveDomainId(collection?.id ?? null);
-    portal.setSubbarAutoHideDocKey(null);
+    setActiveDomainId(collection?.id ?? null);
+    setSubbarAutoHideDocKey(null);
 
-    if (!collection) {
-      return;
-    }
-
-    const breadcrumbs = [
-      { id: "home", label: "首页", onClick: () => history.push(homePath()) },
-      {
-        id: collection.id,
-        label: collection.name,
-        icon: getPortalDomainIcon(collection.icon),
-        onClick: () => {
-          if (categories[0]) {
-            history.push(collectionCategoryPath(collection, categories[0].id));
-          }
-        },
-      },
-    ];
-    if (activeCategory) {
-      breadcrumbs.push({
-        id: activeCategory.id,
-        label: activeCategory.title,
-        icon: undefined,
-        onClick: () =>
-          history.push(collectionCategoryPath(collection, activeCategory.id)),
-      });
-    }
-
-    portal.setSubbarConfig({
-      visible: true,
-      breadcrumbs,
-      showSidebarToggle: true,
-      sidebarToggleMobileOnly: true,
-      onToggleSidebar: portal.toggleMobileDrawer,
-    });
+    setSubbarConfig({ visible: false, breadcrumbs: [] });
 
     if (activeCategory) {
-      portal.setPaletteContextCommand({
+      setPaletteContextCommand({
         id: "cmd-new-unit-in-browse",
         label: `在「${activeCategory.title}」中新建知识单元`,
         onRun: () => {
@@ -231,9 +207,16 @@ export const PortalBrowseScene = observer(function PortalBrowseScene({
         },
       });
     } else {
-      portal.setPaletteContextCommand(null);
+      setPaletteContextCommand(null);
     }
-  }, [activeCategory, categories, collection, portal]);
+  }, [
+    activeCategory,
+    collection,
+    setActiveDomainId,
+    setSubbarAutoHideDocKey,
+    setSubbarConfig,
+    setPaletteContextCommand,
+  ]);
 
   const sensors = useSensors(
     useSensor(PointerSensor, {
@@ -247,10 +230,10 @@ export const PortalBrowseScene = observer(function PortalBrowseScene({
         return;
       }
 
-      portal.setSelectedCategory(collection.id, categoryId);
+      setSelectedCategory(collection.id, categoryId);
       history.replace(collectionCategoryPath(collection, categoryId));
     },
-    [collection, portal]
+    [collection, setSelectedCategory]
   );
 
   const handleCardDragEnd = async (event: DragEndEvent) => {
@@ -372,6 +355,13 @@ export const PortalBrowseScene = observer(function PortalBrowseScene({
           ) : (
             <>
               <CategoryHeader>
+                <MobileCategoryToggle
+                  type="button"
+                  aria-label="展开分类"
+                  onClick={toggleMobileDrawer}
+                >
+                  <SidebarToggleIcon />
+                </MobileCategoryToggle>
                 <CategoryHeadingBlock>
                   <CategoryTitle>{activeCategory.title}</CategoryTitle>
                   {activeCategory.description && (
@@ -648,6 +638,13 @@ const CategoryHeader = styled.div`
   gap: 16px;
   padding-bottom: 16px;
   border-bottom: 1px solid var(--border);
+`;
+
+const MobileCategoryToggle = styled(SubbarIconButton)`
+  flex-shrink: 0;
+  @media (min-width: 768px) {
+    display: none;
+  }
 `;
 
 const CategoryHeadingBlock = styled.div`

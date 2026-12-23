@@ -4,7 +4,6 @@ import { ProsemirrorDataHelper } from "@shared/utils/ProsemirrorDataHelper";
 import type { ProsemirrorData } from "@shared/types";
 import type Collection from "~/models/Collection";
 import useStores from "~/hooks/useStores";
-import { getPortalDomainIcon } from "../utils/hierarchy";
 import { extractPlainTextFromProsemirror } from "../utils/tree";
 import {
   FieldLabel,
@@ -40,36 +39,29 @@ function textToProsemirrorData(text: string): ProsemirrorData {
 }
 
 /**
- * Create/Edit Domain (Collection) modal with Emoji icon (default `📁`),
+ * Create/Edit Domain (Collection) modal with
  * required name validation, and optional description stored in `collection.data`.
  *
  * @param props Modal state, optional existing Collection, and save callback.
  * @returns DomainFormModal component.
  */
-export function DomainFormModal({
+export function DomainFormModal(props: DomainFormModalProps) {
+  return props.open ? <DomainForm {...props} /> : null;
+}
+
+function DomainForm({
   open,
   onOpenChange,
   collection,
   onSaved,
 }: DomainFormModalProps) {
   const { collections } = useStores();
-  const [icon, setIcon] = React.useState(getPortalDomainIcon(collection?.icon));
-  const [name, setName] = React.useState(collection?.name ?? "");
-  const [description, setDescription] = React.useState(
+  const [name, setName] = React.useState(() => collection?.name ?? "");
+  const [description, setDescription] = React.useState(() =>
     extractPlainTextFromProsemirror(collection?.data, 500)
   );
   const [submitting, setSubmitting] = React.useState(false);
   const nameRef = React.useRef<HTMLInputElement>(null);
-
-  React.useEffect(() => {
-    if (!open) {
-      return;
-    }
-
-    setIcon(getPortalDomainIcon(collection?.icon));
-    setName(collection?.name ?? "");
-    setDescription(extractPlainTextFromProsemirror(collection?.data, 500));
-  }, [collection, open]);
 
   const handleSubmit = async (event?: React.FormEvent) => {
     event?.preventDefault();
@@ -87,12 +79,10 @@ export function DomainFormModal({
         ? await collections.update({
             id: collection.id,
             name: trimmedName,
-            icon: icon.trim() || "📁",
             data: dataPayload,
           })
         : await collections.create({
             name: trimmedName,
-            icon: icon.trim() || "📁",
             data: dataPayload,
           });
 
@@ -122,15 +112,6 @@ export function DomainFormModal({
       title={collection ? "编辑领域" : "新建领域"}
     >
       <ModalForm onSubmit={handleSubmit}>
-        <FieldLabel>
-          图标（Emoji）
-          <TextInput
-            value={icon}
-            maxLength={8}
-            placeholder="📁"
-            onChange={(e) => setIcon(e.target.value)}
-          />
-        </FieldLabel>
         <FieldLabel>
           名称
           <TextInput

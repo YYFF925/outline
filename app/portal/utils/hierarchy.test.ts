@@ -5,7 +5,6 @@ import {
   VIRTUAL_DEFAULT_CATEGORY_TITLE,
   classifyCollectionRoots,
   getCategoryDescription,
-  getPortalDomainIcon,
   resolveDocumentRoute,
   resolveDocumentTier,
   type PortalCollectionLike,
@@ -14,6 +13,7 @@ import {
 import {
   computeReorderApiIndex,
   ensureCollectionIndexSort,
+  getDomainMoveIndex,
   promoteVirtualDefaultCategory,
 } from "./reorder";
 import { flattenUnitDFS, getAncestorIdsInUnit, getPrevNextNodes } from "./tree";
@@ -268,6 +268,18 @@ describe("portal hierarchy & tree utilities", () => {
     expect(nav.next?.id).toBe("b");
   });
 
+  it("places a domain between its new neighbors or at either end", () => {
+    const domains = ["a", "b", "c", "d"].map((id) => ({ id, index: id }));
+    const forward = getDomainMoveIndex(domains, "a", "c");
+    const backward = getDomainMoveIndex(domains, "d", "b");
+    expect(forward && forward > "c" && forward < "d").toBe(true);
+    expect(backward && backward > "a" && backward < "b").toBe(true);
+    expect((getDomainMoveIndex(domains, "d", "a") ?? "a") < "a").toBe(true);
+    expect((getDomainMoveIndex(domains, "a", "d") ?? "d") > "d").toBe(true);
+    expect(getDomainMoveIndex(domains, "a", "a")).toBeUndefined();
+    expect(getDomainMoveIndex(domains, "a", "missing")).toBeUndefined();
+  });
+
   it("computes reorder index compensating documentMover forward offset", () => {
     expect(computeReorderApiIndex(0, 2)).toBe(3);
     expect(computeReorderApiIndex(3, 1)).toBe(1);
@@ -283,19 +295,6 @@ describe("portal hierarchy & tree utilities", () => {
     expect(save).toHaveBeenCalledWith({
       sort: { field: "index", direction: "asc" },
     });
-  });
-
-  it("resolves safe domain icons and falls back for non-emoji values", () => {
-    expect(getPortalDomainIcon("🧭")).toBe("🧭");
-    expect(getPortalDomainIcon("  🚀 ")).toBe("🚀");
-    expect(getPortalDomainIcon("collection")).toBe("📁");
-    expect(getPortalDomainIcon("globe")).toBe("📁");
-    expect(getPortalDomainIcon("550e8400-e29b-41d4-a716-446655440000")).toBe(
-      "📁"
-    );
-    expect(getPortalDomainIcon("")).toBe("📁");
-    expect(getPortalDomainIcon(null)).toBe("📁");
-    expect(getPortalDomainIcon(undefined, "📚")).toBe("📚");
   });
 
   it("promotes virtual 默认 category and migrates remaining flat units", async () => {

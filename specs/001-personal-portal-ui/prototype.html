@@ -731,7 +731,7 @@
     const nodeText = (e) => (e.kind === "category" ? e.category.desc || "" : htmlToText(docHtml(e.node)));
 
     function pathParts(e) {
-      const parts = [`${e.domain.icon} ${e.domain.name}`];
+      const parts = [e.domain.name];
       if (e.kind !== "category") parts.push(e.category.name);
       if (e.kind === "doc") parts.push(e.unit.title);
       return parts;
@@ -851,9 +851,9 @@
       nav.innerHTML =
         DATA.domains.map((d) => {
           const active = activeDomainView && state.domainId === d.id;
-          return `<button onclick="navigateDomain('${d.id}')" oncontextmenu="openDomainMenu(event, '${d.id}')"
+          return `<button ${dndAttrs("domain", d.id)} onclick="navigateDomain('${d.id}')" oncontextmenu="openDomainMenu(event, '${d.id}')"
             class="flex items-center gap-1.5 px-2.5 h-8 rounded-md text-[13px] font-medium shrink-0 cursor-pointer transition-colors ${active ? "soft-active" : "text-[var(--muted-foreground)] soft-hover"}">
-            <span>${d.icon}</span><span>${esc(d.name)}</span></button>`;
+            <span>${esc(d.name)}</span></button>`;
         }).join("") +
         `<button onclick="openDomainForm()" class="icon-btn sm ml-0.5" title="新建领域">${ICON.plus}</button>`;
     }
@@ -864,7 +864,7 @@
 
     function renderSubbar() {
       const bar = document.getElementById("subbar");
-      if (state.view === "home") {
+      if (state.view === "home" || state.view === "browse") {
         bar.hidden = true;
         return;
       }
@@ -873,29 +873,11 @@
 
       let left = "";
       let right = "";
-      if (state.view === "browse") {
-        const domain = getDomain();
-        const cat = currentCategory(domain);
-        const drawerBtn = `<button class="icon-btn mr-1 md:hidden ${state.mobileDrawer ? "is-on" : ""}" onclick="toggleSidebar()" title="展开分类">${ICON.sidebar}</button>`;
-        left = drawerBtn + [
-          crumb("首页", "navigateHome()"),
-          crumb(`${domain.icon} ${esc(domain.name)}`, `navigateDomain('${domain.id}')`),
-          cat ? `<span class="crumb-current truncate">${esc(cat.name)}</span>` : "",
-        ].filter(Boolean).join(SEP);
-      } else if (state.view === "unit") {
+      if (state.view === "unit") {
         const e = INDEX.get(state.docId);
-        const parts = [
-          crumb("首页", "navigateHome()"),
-          crumb(`${e.domain.icon} ${esc(e.domain.name)}`, `navigateDomain('${e.domain.id}')`),
-          crumb(esc(e.category.name), `navigateDomain('${e.domain.id}', '${e.category.id}')`),
-        ];
-        if (e.kind === "unit") {
-          parts.push(`<span class="crumb-current truncate">${esc(e.unit.title)}</span>`);
-        } else {
-          ancestors(e).forEach((n) => parts.push(crumb(esc(n.title || "未命名文档"), `openNode('${n.id}')`)));
-        }
+        const categoryLink = crumb(esc(e.category.name), `navigateDomain('${e.domain.id}', '${e.category.id}')`);
         const sideOn = isMobileScreen() ? state.mobileDrawer : !state.sidebarCollapsed;
-        left = `<button class="icon-btn mr-1 ${sideOn ? "is-on" : ""}" onclick="toggleSidebar()" title="${sideOn ? "收起侧栏" : "展开侧栏"}（Ctrl .）">${ICON.sidebar}</button>` + parts.join(SEP);
+        left = `<button class="icon-btn mr-1 ${sideOn ? "is-on" : ""}" onclick="toggleSidebar()" title="${sideOn ? "收起侧栏" : "展开侧栏"}（Ctrl .）">${ICON.sidebar}</button>` + categoryLink;
         const starred = state.starred.has(e.node.id);
         right = `
           <span id="save-state" class="text-[12px] text-[var(--muted-foreground)] mr-2 transition-opacity duration-300"></span>
@@ -907,7 +889,7 @@
         const linkedUnit = d?.unitId ? INDEX.get(d.unitId) : null;
         const parts = [crumb("首页", "navigateHome()"), crumb("草稿箱", "navigateUtility('drafts')")];
         if (linkedUnit) {
-          parts.push(crumb(`${linkedUnit.domain.icon} ${esc(linkedUnit.domain.name)}`, `navigateDomain('${linkedUnit.domain.id}')`));
+          parts.push(crumb(esc(linkedUnit.domain.name), `navigateDomain('${linkedUnit.domain.id}')`));
           parts.push(crumb(esc(linkedUnit.unit.title), `openNode('${linkedUnit.unit.id}')`));
         } else {
           parts.push('<span class="crumb-current">未归类草稿</span>');
@@ -958,7 +940,7 @@
       const domainHtml = `<div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">${DATA.domains.map((d) => {
         const n = d.categories.reduce((a, c) => a + c.units.length, 0);
         return `<button onclick="navigateDomain('${d.id}')" class="card text-left rounded-xl border border-[var(--border)] bg-[var(--card)] p-4 cursor-pointer flex flex-col gap-2">
-          <div class="flex items-center gap-2"><span class="text-lg">${d.icon}</span><span class="font-semibold text-[15px]">${esc(d.name)}</span></div>
+          <div class="flex items-center gap-2"><span class="font-semibold text-[15px]">${esc(d.name)}</span></div>
           <p class="text-[13px] text-[var(--muted-foreground)] leading-relaxed line-clamp-2 min-h-[3.25em]">${esc(d.desc)}</p>
           <div class="text-[12px] text-[var(--muted-foreground)]">${n} 个知识单元</div>
         </button>`;
@@ -1050,7 +1032,7 @@
         main = `
           <div class="flex flex-wrap items-end justify-between gap-4 pb-5 border-b border-[var(--border)]">
             <div class="min-w-0">
-              <h1 class="text-[22px] font-semibold tracking-tight">${esc(cat.name)}</h1>
+              <h1 class="flex items-center gap-2 text-[22px] font-semibold tracking-tight"><button class="icon-btn md:hidden" onclick="toggleSidebar()" aria-label="展开分类">${ICON.sidebar}</button>${esc(cat.name)}</h1>
               ${cat.desc ? `<p class="mt-1.5 text-[13.5px] text-[var(--muted-foreground)]">${esc(cat.desc)}</p>` : ""}
             </div>
             <button class="btn" onclick="openUnitForm()"><span class="ico w-3.5 h-3.5">${ICON.plus}</span>新建知识单元</button>
@@ -1691,6 +1673,7 @@
     let DRAG = null;
 
     function siblingsOf(type, id) {
+      if (type === "domain") return DATA.domains;
       const e = INDEX.get(id);
       if (!e) return null;
       if (type === "cat") return e.domain.categories;
@@ -1713,7 +1696,7 @@
       ev.stopPropagation();
       const from = arr.findIndex((x) => x.id === DRAG.id);
       const to = arr.findIndex((x) => x.id === id);
-      ev.currentTarget.classList.add(type === "unit" ? "drop-ring" : from < to ? "drop-after" : "drop-line");
+      ev.currentTarget.classList.add(type === "unit" || type === "domain" ? "drop-ring" : from < to ? "drop-after" : "drop-line");
     }
 
     function dragLeave(ev) {
@@ -1751,9 +1734,15 @@
       openNode(n.id);
     }
 
-    const siblingsOfEntry = (e) => (e.kind === "unit" ? e.category.units : e.parent.children);
+    const siblingsOfEntry = (e) => {
+      if (e.kind === "category") return e.domain.categories;
+      return e.kind === "unit" ? e.category.units : e.parent.children;
+    };
 
     function leaveRemoved(e) {
+      if (e.kind === "category") {
+        return navigateDomain(e.domain.id, currentCategory(e.domain)?.id);
+      }
       const subtree = flattenUnit(e.node);
       if (state.view !== "unit" || !subtree.includes(INDEX.get(state.docId)?.node)) {
         return render();
@@ -1771,7 +1760,7 @@
       return {
         domainId: e.domain.id,
         categoryId: e.category.id,
-        unitId: e.unit.id,
+        unitId: e.unit?.id,
         parentId: e.parent ? e.parent.id : null,
       };
     }
@@ -1794,11 +1783,14 @@
     }
 
     function confirmDelete(e) {
+      const isCategory = e.kind === "category";
       openForm({
         title: `删除「${nodeTitle(e)}」？`,
-        message: e.node.children?.length ? "其下级文档会一并移入回收站，30 天内可恢复。" : "文档会移入回收站，30 天内可恢复。",
+        message: isCategory
+          ? "分类及其下的所有知识单元和子文档将一并移入回收站。"
+          : e.node.children?.length ? "其下级文档会一并移入回收站，30 天内可恢复。" : "文档会移入回收站，30 天内可恢复。",
         fields: [],
-        submitLabel: "删除",
+        submitLabel: isCategory ? "移入回收站" : "删除",
         danger: true,
         onSave: () => {
           const origin = originMeta(e);
@@ -1871,6 +1863,12 @@
 
     function restoreNodeToOrigin(item) {
       buildIndex();
+      if (item.kind === "category") {
+        const domain = DATA.domains.find((d) => d.id === item.origin.domainId);
+        if (!domain) return false;
+        domain.categories.unshift(item.node);
+        return true;
+      }
       if (item.kind === "draft") {
         DATA.drafts.unshift(item.node);
         return true;
@@ -1969,6 +1967,29 @@
       openNode(copy.id);
     }
 
+    function openMoveUnit(e) {
+      const options = DATA.domains.flatMap((domain) =>
+        domain.categories.filter((category) => category !== e.category).map((category) => ({
+          value: category.id, label: domain.name + " / " + category.name,
+        }))
+      );
+      if (!options.length) return toast("暂无可用目标");
+      openForm({
+        title: "移动知识单元",
+        fields: [{ key: "target", label: "目标领域 / 分类", type: "select", value: "", required: true, options: [{ value: "", label: "请选择目标位置" }, ...options] }],
+        submitLabel: "确认移动",
+        onSave: (v) => {
+          const target = INDEX.get(v.target);
+          if (target?.kind !== "category" || target.category === e.category) return;
+          removeEntry(e);
+          target.category.units.unshift(e.unit);
+          toast("已移动到「" + target.domain.name + " / " + target.category.name + "」");
+          if (state.view === "unit") return openNode(state.docId);
+          render();
+        },
+      });
+    }
+
     function openMoveDoc(e) {
       const options = [];
       DATA.domains.forEach((d) => d.categories.forEach((c) => c.units.forEach((u) => options.push({ value: u.id, label: `${d.name} / ${c.name} / ${u.title}` }))));
@@ -2031,7 +2052,7 @@
       const e = INDEX.get(id);
       openPopover(ev.currentTarget.getBoundingClientRect(), [
         { label: "编辑名称与简介", act: () => openUnitForm(id) },
-        { label: "移动到…", act: () => openUnitForm(id, "category") },
+        { label: "移动到…", act: () => openMoveUnit(e) },
         { label: "创建副本", act: () => duplicateEntry(e) },
         { divider: true },
         { label: "归档", act: () => archiveEntry(e) },
@@ -2064,17 +2085,10 @@
 
     function openCategoryMenu(ev, id) {
       ev.stopPropagation();
-      const domain = getDomain();
-      const cat = domain.categories.find((c) => c.id === id);
       openPopover(ev.currentTarget.getBoundingClientRect(), [
         { label: "编辑名称与说明", act: () => openCategoryForm(id) },
         { divider: true },
-        { label: "删除分类", danger: true, act: () => {
-          if (cat.units.length) return toast("分类下还有知识单元，请先移走");
-          domain.categories.splice(domain.categories.indexOf(cat), 1);
-          toast(`已删除「${cat.name}」`);
-          navigateDomain(domain.id);
-        } },
+        { label: "删除分类", danger: true, act: () => confirmDelete(INDEX.get(id)) },
       ]);
     }
 
@@ -2084,17 +2098,16 @@
         title: d ? "编辑领域" : "新建领域",
         submitLabel: d ? "保存" : "创建",
         fields: [
-          { key: "icon", label: "图标", type: "text", value: d ? d.icon : "📁", placeholder: "输入一个 Emoji" },
           { key: "name", label: "名称", type: "text", value: d ? d.name : "", placeholder: "领域名称", required: true },
           { key: "desc", label: "简介", type: "textarea", value: d ? d.desc : "", placeholder: "显示在首页领域卡片上" },
         ],
         focus: "name",
         onSave: (v) => {
           if (d) {
-            Object.assign(d, { icon: v.icon || "📁", name: v.name, desc: v.desc });
+            Object.assign(d, { name: v.name, desc: v.desc });
             return render();
           }
-          const nd = { id: "domain-" + Date.now(), icon: v.icon || "📁", name: v.name, desc: v.desc, categories: [] };
+          const nd = { id: "domain-" + Date.now(), name: v.name, desc: v.desc, categories: [] };
           DATA.domains.push(nd);
           navigateDomain(nd.id);
         },
@@ -2151,7 +2164,7 @@
         { label: "全宽显示", checked: state.fullWidth.has(e.node.id), act: toggleFullWidth },
         { label: "历史版本", act: openHistory },
         { divider: true },
-        { label: "移动到…", act: () => (e.kind === "unit" ? openUnitForm(e.unit.id, "category") : openMoveDoc(e)) },
+        { label: "移动到…", act: () => (e.kind === "unit" ? openMoveUnit(e) : openMoveDoc(e)) },
         { label: "创建副本", act: () => duplicateEntry(e) },
         { label: "导出 Markdown", act: () => toast(`已导出「${nodeTitle(e)}.md」`) },
         { label: "打印", act: () => window.print() },

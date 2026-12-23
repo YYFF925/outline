@@ -17,7 +17,7 @@ import {
 } from "~/utils/routeHelpers";
 import { usePortalShell } from "../PortalContext";
 import { DomainFormModal } from "../modals/DomainFormModal";
-import { getPortalDomainIcon, resolveDocumentRoute } from "../utils/hierarchy";
+import { resolveDocumentRoute } from "../utils/hierarchy";
 import { SearchIcon } from "./PortalIcons";
 
 interface PaletteEntry {
@@ -123,7 +123,7 @@ export const PortalCommandPalette = observer(function PortalCommandPalette({
         return "知识库";
       }
 
-      const prefix = `${getPortalDomainIcon(col.icon)} ${col.name}`;
+      const prefix = col.name;
       const pathNodes = col.pathToDocument(doc.id);
       if (pathNodes.length <= 1) {
         return prefix;

@@ -1,35 +1,9 @@
-import {
-  IconType,
-  type NavigationNode,
-  type ProsemirrorData,
-} from "@shared/types";
-import { determineIconType } from "@shared/utils/icon";
+import type { NavigationNode, ProsemirrorData } from "@shared/types";
 import { extractPlainTextFromProsemirror } from "./tree";
 
 export const VIRTUAL_DEFAULT_CATEGORY_ID = "__virtual_default__";
 
 export const VIRTUAL_DEFAULT_CATEGORY_TITLE = "默认";
-
-/**
- * Resolves a safe displayable Emoji icon for a Domain (Collection), falling
- * back when the persisted Outline icon is empty, an SVG icon name, or a custom
- * attachment UUID.
- *
- * @param icon Raw persisted `collection.icon` value.
- * @param fallback Fallback Emoji string when `icon` is not an Emoji.
- * @return emoji string safe to render directly as text.
- */
-export function getPortalDomainIcon(
-  icon?: string | null,
-  fallback = "📁"
-): string {
-  const trimmed = icon?.trim();
-  if (!trimmed) {
-    return fallback;
-  }
-
-  return determineIconType(trimmed) === IconType.Emoji ? trimmed : fallback;
-}
 
 export interface PortalDocLike {
   id: string;
@@ -52,7 +26,6 @@ export interface PortalCollectionLike {
   name: string;
   url?: string;
   path?: string;
-  icon?: string | null;
   description?: string | null;
   sortedDocuments?: NavigationNode[];
   documents?: NavigationNode[];

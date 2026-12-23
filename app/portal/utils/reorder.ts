@@ -1,9 +1,36 @@
+import fractionalIndex from "fractional-index";
 import { ProsemirrorDataHelper } from "@shared/utils/ProsemirrorDataHelper";
 import type { ProsemirrorData } from "@shared/types";
 import {
   VIRTUAL_DEFAULT_CATEGORY_TITLE,
   type PortalCategory,
 } from "./hierarchy";
+
+/**
+ * Computes the collection index between the neighbors at a domain's drop position.
+ *
+ * @param domains the visible domains in their current order.
+ * @param movingId the domain being dragged.
+ * @param overId the domain at the intended final position.
+ * @returns the new index, or undefined for an unchanged or outdated drop.
+ */
+export function getDomainMoveIndex(
+  domains: readonly { id: string; index: string }[],
+  movingId: string,
+  overId: string
+): string | undefined {
+  const from = domains.findIndex((domain) => domain.id === movingId);
+  const to = domains.findIndex((domain) => domain.id === overId);
+  if (from < 0 || to < 0 || from === to) {
+    return undefined;
+  }
+
+  const next = from < to ? to + 1 : to;
+  return fractionalIndex(
+    domains[next - 1]?.index ?? null,
+    domains[next]?.index ?? null
+  );
+}
 
 /**
  * Converts a client-side `(fromIndex, toIndex)` reorder pair into the index

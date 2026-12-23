@@ -1,3 +1,21 @@
+import {
+  DndContext,
+  KeyboardSensor,
+  MouseSensor,
+  TouchSensor,
+  closestCenter,
+  useSensor,
+  useSensors,
+  type DragEndEvent,
+} from "@dnd-kit/core";
+import { restrictToHorizontalAxis } from "@dnd-kit/modifiers";
+import {
+  SortableContext,
+  horizontalListSortingStrategy,
+  sortableKeyboardCoordinates,
+  useSortable,
+} from "@dnd-kit/sortable";
+import { CSS } from "@dnd-kit/utilities";
 import { observer } from "mobx-react";
 import * as React from "react";
 import { toast } from "sonner";
@@ -16,7 +34,7 @@ import {
 import { usePortalShell } from "../PortalContext";
 import { ConfirmDeleteModal } from "../modals/ConfirmDeleteModal";
 import { DomainFormModal } from "../modals/DomainFormModal";
-import { getPortalDomainIcon } from "../utils/hierarchy";
+import { getDomainMoveIndex } from "../utils/reorder";
 import {
   PortalContextMenu,
   PortalDropdownMenu,
@@ -30,7 +48,7 @@ import { PlusIcon, SearchIcon } from "./PortalIcons";
  * `⌘K` search button, and avatar dropdown with live counts).
  */
 export const PortalTopbar = observer(function PortalTopbar() {
-  const { collections, documents, auth, ui } = useStores();
+  const { collections, documents, auth, ui, policies } = useStores();
   const portal = usePortalShell();
   const [domainModalOpen, setDomainModalOpen] = React.useState(false);
   const [editingDomain, setEditingDomain] = React.useState<
@@ -48,6 +66,37 @@ export const PortalTopbar = observer(function PortalTopbar() {
   const draftsCount = documents.totalDrafts;
   const archivedCount = documents.archived.length;
   const trashCount = documents.deleted({}).length;
+  const domains = collections.allActive;
+  const sensors = useSensors(
+    useSensor(MouseSensor, { activationConstraint: { distance: 6 } }),
+    useSensor(TouchSensor, {
+      activationConstraint: { delay: 250, tolerance: 6 },
+    }),
+    useSensor(KeyboardSensor, {
+      coordinateGetter: sortableKeyboardCoordinates,
+      keyboardCodes: {
+        start: ["Space"],
+        end: ["Space", "Enter"],
+        cancel: ["Escape"],
+      },
+    })
+  );
+
+  const handleDragEnd = async ({ active, over }: DragEndEvent) => {
+    const id = String(active.id);
+    if (!over || !policies.abilities(id).move) {
+      return;
+    }
+
+    try {
+      const index = getDomainMoveIndex(domains, id, String(over.id));
+      if (index !== undefined) {
+        await collections.move(id, index);
+      }
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : "领域排序失败");
+    }
+  };
 
   const handleBrandClick = () => {
     portal.closeMobileDrawer();
@@ -149,41 +198,52 @@ export const PortalTopbar = observer(function PortalTopbar() {
         </BrandButton>
         <Divider />
         <DomainNav className="portal-chip-scroll" aria-label="知识领域">
-          {collections.allActive.map((col) => {
-            const isActive = portal.activeDomainId === col.id;
-            const domainMenu: PortalMenuItem[] = [
-              {
-                id: "edit-domain",
-                label: "编辑领域",
-                onSelect: () => {
-                  setEditingDomain(col);
-                  setDomainModalOpen(true);
-                },
-              },
-              { id: "sep-domain", type: "separator" },
-              {
-                id: "delete-domain",
-                label: "删除领域",
-                danger: true,
-                onSelect: () => {
-                  void handleRequestDeleteDomain(col);
-                },
-              },
-            ];
+          <DndContext
+            sensors={sensors}
+            collisionDetection={closestCenter}
+            modifiers={[restrictToHorizontalAxis]}
+            onDragEnd={handleDragEnd}
+          >
+            <SortableContext
+              items={domains}
+              strategy={horizontalListSortingStrategy}
+            >
+              {domains.map((col) => {
+                const isActive = portal.activeDomainId === col.id;
+                const domainMenu: PortalMenuItem[] = [
+                  {
+                    id: "edit-domain",
+                    label: "编辑领域",
+                    onSelect: () => {
+                      setEditingDomain(col);
+                      setDomainModalOpen(true);
+                    },
+                  },
+                  { id: "sep-domain", type: "separator" },
+                  {
+                    id: "delete-domain",
+                    label: "删除领域",
+                    danger: true,
+                    onSelect: () => {
+                      void handleRequestDeleteDomain(col);
+                    },
+                  },
+                ];
 
-            return (
-              <PortalContextMenu key={col.id} items={domainMenu}>
-                <DomainChip
-                  type="button"
-                  $active={isActive}
-                  onClick={() => handleSelectDomain(col)}
-                >
-                  <DomainEmoji>{getPortalDomainIcon(col.icon)}</DomainEmoji>
-                  <DomainLabel>{col.name}</DomainLabel>
-                </DomainChip>
-              </PortalContextMenu>
-            );
-          })}
+                return (
+                  <SortableDomain
+                    key={col.id}
+                    id={col.id}
+                    name={col.name}
+                    active={isActive}
+                    canMove={!!policies.abilities(col.id).move}
+                    menu={domainMenu}
+                    onSelect={() => handleSelectDomain(col)}
+                  />
+                );
+              })}
+            </SortableContext>
+          </DndContext>
           <AddDomainButton
             type="button"
             onClick={handleOpenCreateDomain}
@@ -247,6 +307,51 @@ export const PortalTopbar = observer(function PortalTopbar() {
     </TopbarRoot>
   );
 });
+
+interface SortableDomainProps {
+  id: string;
+  name: string;
+  active: boolean;
+  canMove: boolean;
+  menu: PortalMenuItem[];
+  onSelect: () => void;
+}
+
+function SortableDomain({
+  id,
+  name,
+  active,
+  canMove,
+  menu,
+  onSelect,
+}: SortableDomainProps) {
+  const {
+    attributes,
+    listeners,
+    setNodeRef,
+    transform,
+    transition,
+    isDragging,
+  } = useSortable({ id, disabled: { draggable: !canMove } });
+
+  return (
+    <PortalContextMenu items={menu}>
+      <DomainChip
+        ref={setNodeRef}
+        type="button"
+        $active={active}
+        $dragging={isDragging}
+        aria-current={active ? "page" : undefined}
+        style={{ transform: CSS.Translate.toString(transform), transition }}
+        {...(canMove ? attributes : {})}
+        {...listeners}
+        onClick={onSelect}
+      >
+        {name}
+      </DomainChip>
+    </PortalContextMenu>
+  );
+}
 
 const TopbarRoot = styled.header`
   flex-shrink: 0;
@@ -325,11 +430,14 @@ const DomainNav = styled.nav`
   overflow-x: auto;
 `;
 
-const DomainChip = styled.button<{ $active: boolean }>`
+const DomainChip = styled.button<{ $active: boolean; $dragging: boolean }>`
   flex-shrink: 0;
   display: inline-flex;
   align-items: center;
-  gap: 6px;
+  white-space: nowrap;
+  user-select: none;
+  position: relative;
+  z-index: ${({ $dragging }) => ($dragging ? 1 : "auto")};
   height: 32px;
   padding: 0 10px;
   border: none;
@@ -337,11 +445,13 @@ const DomainChip = styled.button<{ $active: boolean }>`
   font-size: 13px;
   font-weight: 500;
   font-family: inherit;
-  cursor: pointer;
-  background: ${({ $active }) =>
-    $active
-      ? "color-mix(in srgb, var(--foreground) 8%, transparent)"
-      : "transparent"};
+  cursor: ${({ $dragging }) => ($dragging ? "grabbing" : "pointer")};
+  background: ${({ $active, $dragging }) =>
+    $dragging
+      ? "var(--background)"
+      : $active
+        ? "color-mix(in srgb, var(--foreground) 8%, transparent)"
+        : "transparent"};
   color: ${({ $active }) =>
     $active ? "var(--foreground)" : "var(--muted-foreground)"};
 
@@ -353,15 +463,6 @@ const DomainChip = styled.button<{ $active: boolean }>`
     );
     color: var(--foreground);
   }
-`;
-
-const DomainEmoji = styled.span`
-  font-size: 13.5px;
-  line-height: 1;
-`;
-
-const DomainLabel = styled.span`
-  white-space: nowrap;
 `;
 
 const AddDomainButton = styled.button`

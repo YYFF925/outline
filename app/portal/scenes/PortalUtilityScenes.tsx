@@ -12,7 +12,7 @@ import { usePortalShell } from "../PortalContext";
 import { SubbarActionButton } from "../components/PortalSubbar";
 import { ConfirmDeleteModal } from "../modals/ConfirmDeleteModal";
 import { PublishDraftModal } from "../modals/PublishDraftModal";
-import { getPortalDomainIcon, resolveDocumentRoute } from "../utils/hierarchy";
+import { resolveDocumentRoute } from "../utils/hierarchy";
 import { formatPortalRelativeTime } from "../utils/tree";
 
 /**
@@ -85,7 +85,7 @@ export const PortalDraftsScene = observer(function PortalDraftsScene() {
       return "已指定领域";
     }
 
-    return `${getPortalDomainIcon(col.icon)} ${col.name}`;
+    return col.name;
   };
 
   const handlePublishRow = async (doc: Document) => {

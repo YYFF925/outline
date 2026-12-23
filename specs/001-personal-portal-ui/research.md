@@ -159,7 +159,7 @@
    - `PortalDrafts` / `PortalArchive` / `PortalTrash` / `PortalSettings` 共享居中的 `max-w-4xl` 单栏壳层，移除所有 SaaS/团队设置页入口（仅保留显示名称、深色模式、只读“阅读即编辑”状态提示、默认全宽阅读 `UserPreference.FullWidthDocuments`、导出全库 Markdown `collections.export_all`）。
 3. **游离草稿与发布**：无 `collectionId` 的草稿进入单栏编辑舞台（无左栏树，保留右侧 TOC 与自动保存），Subbar 显示 `首页 / 草稿箱 / 未归类草稿` 与 `归类并发布` 按钮；若草稿已有 `collectionId` 与目标单元，则直接一键发布。
 4. **安全删除与子文档级联**：
-   - 领域（Collection）与分类删除前在前端检查下级是否为空，非空则 Toast 拦截；同时处理后端 `checkLastCollection`（最后一个非个人文集不可删）异常并以友好 Toast 提示。
+   - 领域（Collection）非空时仍拦截删除。分类使用文档删除接口，确认后将整个分类及下级内容移入回收站，避免用户逐项迁移。删除领域时还需处理后端 `checkLastCollection`（最后一个非个人文集不可删）异常并以友好 Toast 提示。
    - 知识单元/文档执行 `创建副本` 固定传 `{ recursive: true }` 并打开新副本；执行 `归档`/`删除` 后，若当前视图正处于被移除子树内，自动退回上级（单元被移除退回当前分类 `browse` 页，子文档被移除退回父文档）。
    - 恢复文档时按「原 `parentDocumentId` → 原 `collectionId` → 首个可用活跃文集」降级定位（对应 `documents.restore` 的 `collectionId` 参数）。
 

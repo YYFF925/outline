@@ -3,10 +3,7 @@ import * as React from "react";
 import { toast } from "sonner";
 import type Document from "~/models/Document";
 import useStores from "~/hooks/useStores";
-import {
-  classifyCollectionRoots,
-  getPortalDomainIcon,
-} from "../utils/hierarchy";
+import { classifyCollectionRoots } from "../utils/hierarchy";
 import {
   FieldLabel,
   ModalFooter,
@@ -89,12 +86,11 @@ export const PublishDraftModal = observer(function PublishDraftModal({
       const { categories } = classifyCollectionRoots(rootNodes, docsById);
       for (const cat of categories) {
         for (const unit of cat.units) {
-          const iconPrefix = `${getPortalDomainIcon(col.icon)} `;
           result.push({
             value: `${col.id}::${unit.node.id}`,
             collectionId: col.id,
             parentDocumentId: unit.node.id,
-            label: `${iconPrefix}${col.name} / ${cat.title} / ${unit.node.title}`,
+            label: `${col.name} / ${cat.title} / ${unit.node.title}`,
           });
         }
       }

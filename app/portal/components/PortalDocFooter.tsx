@@ -5,7 +5,7 @@ import type { NavigationNode } from "@shared/types";
 import type Document from "~/models/Document";
 import useStores from "~/hooks/useStores";
 import history from "~/utils/history";
-import { getPortalDomainIcon, resolveDocumentRoute } from "../utils/hierarchy";
+import { resolveDocumentRoute } from "../utils/hierarchy";
 import { formatPortalRelativeTime, getPrevNextNodes } from "../utils/tree";
 import { ArrowLeftIcon, ArrowRightIcon } from "./PortalIcons";
 
@@ -86,7 +86,7 @@ export const PortalDocFooter = observer(function PortalDocFooter({
       return "知识库";
     }
 
-    const prefix = `${getPortalDomainIcon(col.icon)} ${col.name}`;
+    const prefix = col.name;
     const pathNodes = col.pathToDocument(doc.id);
     if (pathNodes.length <= 1) {
       return prefix;

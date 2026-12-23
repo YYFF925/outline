@@ -44,11 +44,11 @@
 |---|---|---|---|
 | **首页：继续阅读** | `POST /api/documents.viewed` | `{ sort: "updatedAt", direction: "DESC", limit: 4 }` | `documents.fetchRecentlyViewed()` / `documents.recentlyViewed` |
 | **首页 / 三栏页：收藏与列表** | `POST /api/stars.list` / `stars.create` / `stars.delete` | `{ documentId }` 或 `{ id }` | `stars.fetchPage()`、`doc.star()` / `doc.unstar()` |
-| **首页 / 顶栏：领域（文集）列表与新建/编辑/删除/排序** | `POST /api/collections.list` / `create` / `update` / `delete` / `move` | `collections.create({ name, icon, description })`；`collections.move({ id, index })` | `collections.fetchPage()`、`collections.create/update/delete/move` |
+| **首页 / 顶栏：领域（文集）列表与新建/编辑/删除/排序** | `POST /api/collections.list` / `create` / `update` / `delete` / `move` | `collections.create({ name, data })`；`collections.move(id, index)` | `collections.fetchPage()`、`collections.create/update/delete/move` |
 | **领域页：加载目录骨架与正文/摘要** | `POST /api/collections.documents` + `POST /api/documents.list` | `{ id: collectionId }`；`{ collectionId, limit: 100, offset }` | `collection.fetchDocuments()` + `documents.fetchPage({ collectionId })` |
 | **分类 / 知识单元 / 子文档：新建与独立简介编辑** | `POST /api/documents.create` / `documents.update` | 新建传 `{ title, collectionId, parentDocumentId, data, publish: true }`；若带非空简介则补调 `documents.update({ id, summary })` | `documents.create(..., { publish: true })` → 按需 `doc.save({ summary })` / `doc.save({ title, summary })` |
 | **同级拖拽排序（分类 / 单元卡片 / 树节点）** | `POST /api/documents.move`（及按需 `collections.update`） | `{ id, collectionId, parentDocumentId, index }`；若 `fromIndex < toIndex` 传 `index = toIndex + 1` 抵消 `documentMover.ts:81-87` 补偿；若 `collection.sort.field !== "index"` 先切换为 `{ field: "index", direction: "asc" }` | `documents.move(...)` + `collection.save({ sort: { field: "index", direction: "asc" } })` |
-| **移动到…（单元跨分类 / 文档跨单元）** | `POST /api/documents.move` | `{ id, collectionId, parentDocumentId }` | `documents.move({ documentId, collectionId, parentDocumentId })` |
+| **移动到…（单元跨领域或分类 / 文档跨单元）** | `POST /api/documents.move` | `{ id, collectionId, parentDocumentId }`，移动单元时依次为单元、目标领域、目标实体分类的 ID | `documents.move({ documentId, collectionId, parentDocumentId })` |
 | **创建副本（含下级子文档树）** | `POST /api/documents.duplicate` | `{ id, recursive: true, collectionId?, parentDocumentId? }` | `documents.duplicate(doc, { recursive: true })`，返回新副本并跳转 |
 | **归档 / 软删除 / 永久删除** | `POST /api/documents.archive` / `documents.delete` | `{ id }`；永久删除传 `{ id, permanent: true }` | `doc.archive()` / `doc.delete({ permanent })` |
 | **草稿箱 / 归档 / 回收站列表与计数** | `POST /api/documents.drafts` / `archived` / `deleted` | `{ limit, offset }` | `documents.fetchDrafts` / `fetchArchived` / `fetchDeleted` |

@@ -5,7 +5,6 @@ import { ChevronIcon, SidebarToggleIcon } from "./PortalIcons";
 export interface BreadcrumbPart {
   id: string;
   label: string;
-  icon?: string | null;
   onClick?: () => void;
 }
 
@@ -57,18 +56,17 @@ export function PortalSubbar({
         <Breadcrumbs aria-label="面包屑导航">
           {breadcrumbs.map((crumb, index) => {
             const isLast = index === breadcrumbs.length - 1;
-            const clickable = !isLast && Boolean(crumb.onClick);
+            const clickable =
+              Boolean(crumb.onClick) && (!isLast || breadcrumbs.length === 1);
             return (
               <React.Fragment key={crumb.id}>
                 {index > 0 && <Separator>/</Separator>}
                 {clickable ? (
                   <CrumbLink type="button" onClick={crumb.onClick}>
-                    {crumb.icon ? <CrumbIcon>{crumb.icon}</CrumbIcon> : null}
                     <CrumbText>{crumb.label}</CrumbText>
                   </CrumbLink>
                 ) : (
                   <CrumbCurrent $isLast={isLast}>
-                    {crumb.icon ? <CrumbIcon>{crumb.icon}</CrumbIcon> : null}
                     <CrumbText>{crumb.label}</CrumbText>
                   </CrumbCurrent>
                 )}
@@ -215,11 +213,6 @@ const CrumbCurrent = styled.span<{ $isLast: boolean }>`
   color: ${({ $isLast }) =>
     $isLast ? "var(--foreground)" : "var(--muted-foreground)"};
   font-weight: ${({ $isLast }) => ($isLast ? 500 : 400)};
-`;
-
-const CrumbIcon = styled.span`
-  flex-shrink: 0;
-  font-size: 13px;
 `;
 
 const CrumbText = styled.span`

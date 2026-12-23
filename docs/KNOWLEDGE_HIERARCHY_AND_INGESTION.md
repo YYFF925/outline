@@ -12,7 +12,7 @@
 
 | 层级 | 语义名称 | 底层存储实体 | 判定条件 | 界面呈现与职责 |
 |---|---|---|---|---|
-| **L1** | **知识领域（Domain）** | `Collection` | 顶层活跃文集（排除个人私有 `isPersonal`、已归档、已删除） | 顶栏导航标签 + 首页领域卡片；仅此层级允许设置 Emoji 图标（`Collection.icon`，默认回退 `📁`），领域简介存储在 `Collection.data` |
+| **L1** | **知识领域（Domain）** | `Collection` | 顶层活跃文集（排除个人私有 `isPersonal`、已归档、已删除） | 顶栏导航标签 + 首页领域卡片；以纯文字展示名称，领域简介存储在 `Collection.data` |
 | **L2** | **分类（Category）** | 顶层 `Document`（`parentDocumentId === null`，`depth = 1`） | 在 `classifyCollectionRoots` 中满足 `children.length > 0 \|\| doc.isEmpty !== false` 的反向边界，即**有下级文档**或**正文为空（`isEmpty === true`）**；另含兜底虚拟分类 | 领域双栏浏览页左侧列表项；仅作分组容器，**没有独立正文阅读页** |
 | **L3** | **知识单元（Knowledge Unit）** | 二级 `Document`（`depth = 2`，或虚拟分类下的平铺根文档） | 位于某个 L2 分类正下方（`parentDocumentId` 指向 L2 分类） | 领域浏览页 1–5 列卡片网格中的卡片；点击卡片进入三栏工作台并展示该单元首页正文 |
 | **L4** | **单元内文档（Unit Doc）** | 三级及以下 `Document`（`depth >= 3`） | `parentDocumentId` 指向 L3 知识单元或其子孙文档 | 三栏阅读工作台左侧隔离树节点；仅展示在所属知识单元的目录树中，支持多级嵌套 |
@@ -68,9 +68,9 @@
   - `summary` 应包含该知识单元的核心范围、适用边界与高区分度关键词（建议 1～3 句话、50～200 字），避免与正文第一段机械重复或留空。
   - 更新 `title`、`text` 时如不修改简介，不要传 `summary` 字段（传 `undefined` 会自动保留原简介）。
 
-### Rule 4：图标收敛规范（仅领域层用 Emoji，文档树零图标）
+### Rule 4：领域与文档均用纯文字名称
 
-- **L1 领域**：`Collection.icon` 统一使用单个标准 Emoji（如 `🧭`、`⚙️`、`📚`）。门户通过 `determineIconType` 校验非 Emoji（如 SVG 图标名或自定义图标 UUID）并在 UI 上统一回退为 `📁`。
+- **L1 领域**：新建或编辑领域时不填写 `Collection.icon`。顶栏、首页卡片、搜索结果和目标选择器只显示名称，不显示旧图标或占位图标。已有图标数据保持原样。
 - **L2–L4 文档**：入库时**不要设置 `document.icon` 或 `color`**，门户界面与目录树已统一去除文档图标。
 
 ### Rule 5：草稿与正式发布流转规范
@@ -87,6 +87,8 @@
 
 ### Rule 7：保留名称与禁止事项
 
+- AI 入库时不主动选择或新建名为「默认」的分类，也不触发虚拟分类升格。虚拟「默认」只在存在未归类的平铺文档时用于兜底展示。归属不明时保留草稿或请用户指定分类。用户在门户中可将遗留单元直接移到其他领域的实体分类，不迁移其余平铺文档。
+
 - 避免在 L1 领域顶层手动创建标题为 **`默认`** 且带有正文内容的文档；该名称保留给虚拟「默认」分类自动升格使用。
 - 禁止依赖旧版无分类平铺结构作为新知识的标准形态；新增知识应显式落位到「L1 领域 → L2 分类 → L3 知识单元（→ L4 子文档）」。
 
@@ -98,7 +100,7 @@
 
 ```text
 1. 查询现有结构：collections.list + collections.documents
-   └─ 匹配或新建 L1 Collection（仅填 name、icon Emoji、可选 data 描述）
+   └─ 匹配或新建 L1 Collection（仅填 name 和可选 data 描述）
 2. 定位或新建 L2 分类（parentDocumentId: null, publish: true, text: ""）
    └─ 若需分类说明，追加 documents.update({ id: categoryId, summary: "..." })
 3. 在 L2 分类下新建 L3 知识单元首页（parentDocumentId: categoryId, publish: true）
@@ -114,5 +116,5 @@
 - [ ] 新知识是否已有明确的 `L1 领域 → L2 分类 → L3 知识单元` 三级归属（无新增顶层孤立文档）？
 - [ ] L2 分类文档正文是否为空，说明是否写入 `summary`？
 - [ ] L3 知识单元是否已通过 `documents.update` 填写 ≤ 1000 字符的独立 `summary`？
-- [ ] L1 领域是否使用单个 Emoji 图标，且 L2–L4 未附带冗余文档图标？
+- [ ] L1–L4 是否均未额外设置图标？
 - [ ] 正文是否省略重复 H1、仅使用 `##`/`###` 组织结构，且跨文档引用均使用原生链接？

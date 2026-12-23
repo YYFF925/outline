@@ -10,7 +10,7 @@
 
 | 门户概念 | Outline 持久化实体与层级条件 | 关键字段与来源 | 图标渲染规则 | 说明 |
 |---|---|---|---|---|
-| **领域（Domain）** | `Collection`（未归档且未删除） | `id`, `name`, `icon`（Emoji，默认 `📁`）, `description`, `sort`, `documents: NavigationNode[]` | **唯一展示图标的层级** | 对应顶栏领域标签与首页领域卡片；支持 `collections.move` 排序或按 `index` 排序。 |
+| **领域（Domain）** | `Collection`（未归档且未删除） | `id`, `name`, `index`, `description`, `sort`, `documents: NavigationNode[]` | 纯文字 | 对应顶栏领域标签与首页领域卡片；支持 `collections.move` 排序或按 `index` 排序。 |
 | **分类（Category）** | `Collection` 下第 1 层已发布 `Document`（满足 `children.length > 0 \|\| doc.isEmpty`），或合成的虚拟「默认」分类 | `id`, `title`, `description`（优先 `doc.summary`，兼容回退 `!doc.isEmpty` 正文纯文本）, `units: PortalUnit[]`, `isVirtual: boolean` | **零图标**（纯文字名称 + 右侧单元数/悬停 `···`） | 新建/编辑分类弹窗将「说明」写入 `doc.summary`，保持新空分类的 `data` 为空。 |
 | **知识单元（Knowledge Unit / 文档站）** | 第 2 层已发布 `Document`（父节点为实体分类），或位于虚拟「默认」分类下的第 1 层平铺非空 `Document` | `id`, `title`, `summary: string \| null`（独立单元简介，上限 1000 字）, `data`（单元首页正文）, `updatedAt`, `fullWidth`, `isStarred`, `children: NavigationNode[]` | **零图标**（即使 DB 存在 `doc.icon` 也一律隐藏） | 卡片仅展示纯文字标题、独立 `summary`、`更新于 ...` 与悬停 `···`；正文即单元首页。 |
 | **内部文档（Internal Document）** | 第 3 层及以下已发布 `Document`（祖先链包含所属知识单元） | `id`, `title`, `data`, `updatedAt`, `parentDocumentId`, `fullWidth`, `isStarred`, `backlinks` | **零图标**（树条目、下级卡片、反链均纯文字） | 左栏仅展示当前单元内部树，第 1 级相对单元标题右移缩进，折叠箭头位于最右侧。 |
@@ -146,9 +146,9 @@ type ResolvedDocumentContext =
    - 允许为 `null` 或空字符串（提交空字符串标准化为 `null`）。
 2. **门户表单必填校验**：
    - 领域名称（`Collection.name`）、分类名称（`Document.title`）、知识单元名称（`Document.title`）必填（去空后长度 >= 1）；空提交时聚焦对应输入框并触发 Toast `"请填写{字段名}"`。
-3. **非空删除防护**：
+3. **领域和文档的删除规则**：
    - 领域下仍有分类或文档时禁止删除，Toast 提示 `"领域下还有分类，请先移走或删除"`。
-   - 分类下仍有知识单元时禁止删除，Toast 提示 `"分类下还有知识单元，请先移走"`。
+   - 实体分类是领域根部的文档。用户确认后，前端仅对分类 ID 调用一次 `documents.delete`，省略 `permanent`，由服务端在同一事务中将分类及其下属知识单元和各级子文档移入回收站。无需逐项移动或删除。删除请求失败时显示错误提示，不主动移除列表项。虚拟「默认」分类没有对应的分类文档，不提供删除入口。
    - 删除包含子文档的知识单元/文档时，确认弹窗明确告知「其下级文档会一并移入回收站，30 天内可恢复。」。
 4. **全站零图标不变量（Zero-Icon Invariant）**：
-   - 除领域（`Collection`）外，任何门户 UI 组件均不得读取、渲染或提供编辑 `Document.icon` / `Document.color` 的入口；数据库历史存留的 `document.icon` 值保持原样不被破坏，但在界面的分类、卡片、目录树、面包屑、搜索结果、首页列表中一律不可见。
+   - 领域不显示或编辑 `Collection.icon`。任何门户 UI 组件均不得读取、渲染或提供编辑 `Document.icon` / `Document.color` 的入口；数据库历史存留的 `document.icon` 值保持原样不被破坏，但在界面的分类、卡片、目录树、面包屑、搜索结果、首页列表中一律不可见。

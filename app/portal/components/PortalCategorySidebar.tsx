@@ -101,27 +101,16 @@ export const PortalCategorySidebar = observer(function PortalCategorySidebar({
     }
   };
 
-  const handleRequestDelete = (cat: PortalCategory) => {
-    if (cat.units.length > 0) {
-      toast.error("分类下还有知识单元，请先移走");
-      return;
-    }
-
-    setDeletingCategory(cat);
-  };
-
   const handleConfirmDelete = async () => {
-    const doc = deletingCategory?.document
-      ? documents.get(deletingCategory.id)
-      : undefined;
-    if (!doc) {
+    if (!deletingCategory) {
       return;
     }
 
     try {
+      const doc = await documents.fetch(deletingCategory.id);
       await doc.delete();
       await collection.fetchDocuments({ force: true });
-      toast.success("已删除分类");
+      toast.success("分类已移入回收站");
       onRefresh();
     } catch (err) {
       toast.error(err instanceof Error ? err.message : "删除分类失败");
@@ -160,7 +149,7 @@ export const PortalCategorySidebar = observer(function PortalCategorySidebar({
                   id: "del-cat",
                   label: "删除分类",
                   danger: true,
-                  onSelect: () => handleRequestDelete(cat),
+                  onSelect: () => setDeletingCategory(cat),
                 },
               ];
 
@@ -231,7 +220,8 @@ export const PortalCategorySidebar = observer(function PortalCategorySidebar({
           }
         }}
         title="删除分类"
-        description={`确定删除空分类「${deletingCategory?.title ?? ""}」吗？`}
+        description={`分类「${deletingCategory?.title ?? ""}」及其下的所有知识单元和子文档将一并移入回收站。`}
+        confirmLabel="移入回收站"
         onConfirm={handleConfirmDelete}
       />
     </Aside>

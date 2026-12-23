@@ -24,7 +24,7 @@
 
 **Performance Goals**: 首屏视口锁定 `100vh` 无整页抖动；滚动隐藏副栏与 `#article` TOC ScrollSpy 保持 60fps；`⌘K` 搜索防抖实时响应；列表与目录行组件通过 `observer` 与稳定 props 避免不必要重渲染
 
-**Constraints**: 严格遵守宪法 Principle II（不修改数据库 Schema 与 ProseMirror 编辑器内核）；`Document.summary` 上限 `1000` 字符；左栏拖拽宽度 `[200px, 440px]`；全站除一级领域外零文档图标；`#article` 作为独立滚动容器替代 `window` 滚动监听
+**Constraints**: 严格遵守宪法 Principle II（不修改数据库 Schema 与 ProseMirror 编辑器内核）；`Document.summary` 上限 `1000` 字符；左栏拖拽宽度 `[200px, 440px]`；全站领域与文档均不显示图标；`#article` 作为独立滚动容器替代 `window` 滚动监听
 
 **Scale/Scope**: 单人自用个人知识库规模；覆盖 `home`、`browse`、`unit`、`draft`、`drafts`、`archive`、`trash`、`settings` 共 8 个门户视图、6 类上下文菜单、8 个弹窗组件（对应 7 类弹窗场景）及 `⌘K` 全局命令面板
 
@@ -37,7 +37,7 @@
 | **I. User Experience Supreme (NON-NEGOTIABLE)** | 彻底剥离团队协作、邀请、权限、评论、付费升级与开发注释；按原型建立低饱和高亮、滚动自动隐藏副栏与三栏专注工作台 | 8 视图、8 个弹窗组件（对应 7 类弹窗场景）、6 菜单、`⌘K` 面板与移动端抽屉均对齐原型 1:1 交互，无任何多用户/商业化残留 | **PASS** |
 | **II. Shell-Only Customization** | 前端布局与交互收敛在 `app/portal/`；仅需验证 `Document.summary` 是否属于既有模型字段的允许例外 | 核实 `documents.summary` 列已在基线 Schema 存在；仅增量开放既有 `documents.update` 写入（`documents.create` 与 `presentDocument` 原样不变，不改 DB Schema，不改 `app/editor/`、`shared/editor/`） | **PASS**（符合 v1.1.1 例外条款） |
 | **III. Three-Tier Knowledge Architecture** | 实体无损映射为领域/分类/知识单元/内部树；三栏左栏严格隔离当前单元树 | `hierarchy.ts` 与 `classifyCollectionRoots` 直接映射 `Collection` 与 `Document` 树，含虚拟「默认」分类兼容及升格，无第二套内容库 | **PASS** |
-| **IV. Minimalist & Prototype-Aligned UI** | 采用全宽 1–5 列响应式网格、可点击超链接面包屑、右置折叠箭头、低饱和选中态及纯文字单元视图 | `PortalThemeStyle` 注入原型 Light/Dark 令牌；强制全站除领域外零图标（忽略已有 `document.icon`） | **PASS** |
+| **IV. Minimalist & Prototype-Aligned UI** | 采用全宽 1–5 列响应式网格、单元页可点击的分类返回链接、右置折叠箭头、低饱和选中态及纯文字单元视图 | `PortalThemeStyle` 注入原型 Light/Dark 令牌；强制全站领域与文档均不显示图标（忽略已有 `document.icon`） | **PASS** |
 | **V. Simplicity & Branch Discipline** | 所有改动留在 `custom` 分支，`main` 保持上游纯净；复用 `@dnd-kit`、`sonner`、原生 `DataLoader` 与 `useDocumentSave` | 零自造编辑器或存储层，零向后兼容垫片；最小改动接入 `AuthenticatedLayout.tsx` 与 `authenticated.tsx` | **PASS** |
 
 ## Project Structure
@@ -84,7 +84,7 @@ app/portal/
 │   ├── PortalDocFooter.tsx              # 正文底部三件套（下级文档 2 列卡、被引用反链列表、上一篇/下一篇）
 │   └── PortalContextMenus.tsx           # 6 类原生定位 Popover 上下文菜单
 ├── modals/
-│   ├── DomainFormModal.tsx              # 新建/编辑领域（Emoji 图标、名称、简介）
+│   ├── DomainFormModal.tsx              # 新建/编辑领域（名称、简介）
 │   ├── CategoryFormModal.tsx            # 新建/编辑分类（名称、说明写入 summary）
 │   ├── UnitFormModal.tsx                # 新建/编辑知识单元（名称、独立 summary、分类选择，支持虚拟「默认」升格）
 │   ├── MoveTargetModal.tsx              # 移动到…（单元跨分类 / 文档跨单元）
