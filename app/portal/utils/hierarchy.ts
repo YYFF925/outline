@@ -292,7 +292,11 @@ export function resolveDocumentTier<
 
   if (path.length >= 2) {
     const categoryNode = path[0];
-    const unitRoot = path[1];
+
+    // On the unit homepage pathToDocument may synthesize its last node from
+    // loaded models. Only the saved tree has the complete chapter order.
+    const unitRoot =
+      categoryNode.children.find((node) => node.id === path[1].id) ?? path[1];
     const category = categories.find((c) => c.id === categoryNode.id) ?? {
       id: categoryNode.id,
       title: categoryNode.title,

@@ -467,6 +467,57 @@ describe("list_documents", () => {
 });
 
 describe("create_document", () => {
+  it("appends unit chapters and honors explicit positions across edits", async () => {
+    const { user, accessToken } = await buildOAuthUser();
+    const owner = { teamId: user.teamId, userId: user.id };
+    const collection = await buildCollection(owner);
+    const location = { ...owner, collectionId: collection.id };
+    const category = await buildDocument(location);
+    const unit = await buildDocument({
+      ...location,
+      parentDocumentId: category.id,
+    });
+
+    for (const chapter of [
+      { title: "Overview" },
+      { title: "Appendix" },
+      { title: "2. Original heading", index: 1, format: "html" },
+      { title: "Welcome", index: 0 },
+    ]) {
+      const res = await callMcpTool(server, accessToken, "create_document", {
+        parentDocumentId: unit.id,
+        text: "Content",
+        ...chapter,
+      });
+      expect(res?.result?.isError).toBeUndefined();
+    }
+
+    const chapters = async () => {
+      const saved = await Collection.findByPk(collection.id, {
+        includeDocumentStructure: true,
+        rejectOnEmpty: true,
+      });
+      return saved.documentStructure?.[0].children[0].children ?? [];
+    };
+    const before = await chapters();
+    expect(before.map((chapter) => chapter.title)).toEqual([
+      "Welcome",
+      "Overview",
+      "2. Original heading",
+      "Appendix",
+    ]);
+    const edit = await callMcpTool(server, accessToken, "update_document", {
+      id: before[1].id,
+      title: "Updated overview",
+    });
+    expect(edit?.result?.isError).toBeUndefined();
+    const after = await chapters();
+    expect(after[1].title).toBe("Updated overview");
+    expect(after.map((chapter) => chapter.id)).toEqual(
+      before.map((chapter) => chapter.id)
+    );
+  });
+
   it("attributes Markdown mentions to the authenticated user", async () => {
     const { user, accessToken } = await buildOAuthUser();
     const collection = await buildCollection({

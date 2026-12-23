@@ -427,6 +427,14 @@ export function documentTools(server: McpServer, scopes: string[]) {
           parentDocumentId: optionalString().describe(
             "The parent document ID to nest this document under."
           ),
+          index: z
+            .number()
+            .int()
+            .min(0)
+            .optional()
+            .describe(
+              "The zero-based sibling position when publishing. Chapters in a knowledge unit are appended by default. Create chapters in reading order and preserve the original titles."
+            ),
           templateId: optionalString().describe(
             "The ID of a template to pre-fill the new document from. The template's title, content, icon, and color are used unless overridden by the corresponding parameters."
           ),
@@ -488,6 +496,7 @@ export function documentTools(server: McpServer, scopes: string[]) {
                   },
                   attributes: {
                     title: input.title,
+                    index: input.index,
                     icon: input.icon,
                     color: input.color,
                     fullWidth: input.fullWidth,
@@ -506,6 +515,7 @@ export function documentTools(server: McpServer, scopes: string[]) {
 
                   return documentCreator(ctx, {
                     title: input.title,
+                    index: input.index,
                     text: input.text,
                     icon: input.icon,
                     color: input.color,

@@ -1395,7 +1395,7 @@ class Document extends ArchivableModel<
   publish = async (
     ctx: Context,
     {
-      index = 0,
+      index,
       collectionId,
       silent = false,
       event = true,
@@ -1428,10 +1428,17 @@ class Document extends ArchivableModel<
       this.collectionId = collectionId;
     }
 
+    let isUnitChapter = false;
+
     // A parent that is not published in the destination collection is stale, so publish at the root.
     if (this.parentDocumentId && this.collectionId) {
       const parentDocument = await Document.unscoped().findOne({
-        attributes: ["collectionId", "publishedAt", "archivedAt"],
+        attributes: [
+          "collectionId",
+          "publishedAt",
+          "archivedAt",
+          "parentDocumentId",
+        ],
         where: { id: this.parentDocumentId },
         transaction,
         lock: transaction
@@ -1444,6 +1451,8 @@ class Document extends ArchivableModel<
         parentDocument.collectionId !== this.collectionId
       ) {
         this.parentDocumentId = null;
+      } else {
+        isUnitChapter = !!parentDocument.parentDocumentId;
       }
     }
 
@@ -1455,7 +1464,13 @@ class Document extends ArchivableModel<
       });
 
       if (collection) {
-        await collection.addDocumentToStructure(this, index, { transaction });
+        // Append chapters in publication order. Keep the existing prepend
+        // default for categories, units and personal documents.
+        const append = isUnitChapter && !collection.isPersonal;
+        await collection.addDocumentToStructure(this, index, {
+          transaction,
+          insertOrder: append ? "append" : "prepend",
+        });
         if (this.collection) {
           this.collection.documentStructure = collection.documentStructure;
         }

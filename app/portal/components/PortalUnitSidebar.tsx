@@ -23,10 +23,7 @@ import useStores from "~/hooks/useStores";
 import history from "~/utils/history";
 import { usePortalShell } from "../PortalContext";
 import type { PortalCategory } from "../utils/hierarchy";
-import {
-  computeReorderApiIndex,
-  ensureCollectionIndexSort,
-} from "../utils/reorder";
+import { computeReorderApiIndex } from "../utils/reorder";
 import { getAncestorIdsInUnit } from "../utils/tree";
 import { ChevronIcon, PlusIcon } from "./PortalIcons";
 
@@ -162,7 +159,6 @@ export const PortalUnitSidebar = observer(function PortalUnitSidebar({
     toIndex: number
   ) => {
     try {
-      await ensureCollectionIndexSort(collection);
       await documents.move({
         documentId: items[fromIndex].id,
         collectionId: collection.id,

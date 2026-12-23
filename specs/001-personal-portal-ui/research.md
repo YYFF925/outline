@@ -137,7 +137,7 @@
 ### Decision
 - 使用 `@dnd-kit/core` + `@dnd-kit/sortable` 为领域页左侧分类列表、右侧知识单元卡片网格、以及三栏页左侧文档树实现**严格同级内**拖拽排序（不同父节点之间禁止落放，与原型一致）。
 - 封装索引换算纯函数 `computeReorderApiIndex(fromIndex, toIndex)`：当 `fromIndex < toIndex` 时传 `toIndex + 1`，否则传 `toIndex`，以精确抵消 `documentMover.ts:81-87` 的 `index - 1` 补偿逻辑。
-- 若拖拽发生时所在文集的 `collection.sort.field !== "index"`，在调用 `documents.move` 之前或并发将 `collection.save({ sort: { field: "index", direction: "asc" } })` 切换为索引排序，确保自定义顺序持久化生效。
+- 仅在领域页拖拽分类或单元卡片且 `collection.sort.field !== "index"` 时，先调用 `collection.save({ sort: { field: "index", direction: "asc" } })` 切换为索引排序。单元内部始终取原始分类节点下保存的单元子树，按各层 `children` 的数组顺序阅读。同级拖动只移动文档，无需修改文集设置。这样首页和章节页都能展示完整目录，避免按已加载文档的创建时间反向拼出章节。
 
 ### Rationale
 - 复用仓库已安装的成熟库（符合用户规范与依赖策略），无障碍性与指针事件表现稳定；精确对齐后端 `documentMover` 偏移行为避免“向后拖拽总是差一位”的常见 Bug。

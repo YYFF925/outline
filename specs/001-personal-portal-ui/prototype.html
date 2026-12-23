@@ -852,7 +852,7 @@
         DATA.domains.map((d) => {
           const active = activeDomainView && state.domainId === d.id;
           return `<button ${dndAttrs("domain", d.id)} onclick="navigateDomain('${d.id}')" oncontextmenu="openDomainMenu(event, '${d.id}')"
-            class="flex items-center gap-1.5 px-2.5 h-8 rounded-md text-[13px] font-medium shrink-0 cursor-pointer transition-colors ${active ? "soft-active" : "text-[var(--muted-foreground)] soft-hover"}">
+            class="flex items-center gap-1.5 px-2.5 h-8 rounded-md text-[15px] font-bold shrink-0 cursor-pointer transition-colors ${active ? "soft-active" : "text-[var(--muted-foreground)] soft-hover"}">
             <span>${esc(d.name)}</span></button>`;
         }).join("") +
         `<button onclick="openDomainForm()" class="icon-btn sm ml-0.5" title="新建领域">${ICON.plus}</button>`;

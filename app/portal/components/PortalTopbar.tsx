@@ -442,8 +442,8 @@ const DomainChip = styled.button<{ $active: boolean; $dragging: boolean }>`
   padding: 0 10px;
   border: none;
   border-radius: 6px;
-  font-size: 13px;
-  font-weight: 500;
+  font-size: 15px;
+  font-weight: 700;
   font-family: inherit;
   cursor: ${({ $dragging }) => ($dragging ? "grabbing" : "pointer")};
   background: ${({ $active, $dragging }) =>

@@ -21,6 +21,7 @@ type Props = {
   /** Attributes for the created document, taking precedence over those derived from the content. */
   attributes?: {
     title?: string;
+    index?: number;
     icon?: string;
     color?: string;
     fullWidth?: boolean;
@@ -114,6 +115,7 @@ export default class DocumentImportTask extends BaseTask<Props> {
           {
             sourceMetadata,
             title: attributes?.title ?? title,
+            index: attributes?.index,
             icon: attributes?.icon ?? icon,
             color: attributes?.color,
             fullWidth: attributes?.fullWidth,

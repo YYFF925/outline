@@ -249,6 +249,45 @@ describe("portal hierarchy & tree utilities", () => {
     expect(orphanCtx.kind).toBe("orphan-draft");
   });
 
+  it("keeps the same saved reading order on the unit and chapter pages after edits", () => {
+    const intro = makeNode("intro", "Welcome");
+    const lesson = makeNode("lesson", "Agents", [
+      makeNode("example", "Example"),
+    ]);
+    const end = makeNode("end", "2. Original heading");
+    const unit = makeNode("unit", "Course", [intro, lesson, end]);
+    const category = makeNode("category", "Guides", [unit]);
+    const collection = makeCollection("domain", [category]);
+    const findPath = collection.pathToDocument;
+
+    // The synthetic homepage node only has the loaded documents, newest first.
+    collection.pathToDocument = (id) =>
+      id === unit.id
+        ? [category, { ...unit, children: [end, intro] }]
+        : findPath(id);
+    collection.sortedDocuments = [
+      { ...category, children: [{ ...unit, children: [end, lesson, intro] }] },
+    ];
+    const docs = new Map<string, PortalDocLike>();
+    for (const current of [unit, lesson, end]) {
+      const ctx = resolveDocumentTier(current, collection, docs);
+      if (ctx.kind !== "unit-home" && ctx.kind !== "unit-doc") {
+        throw new Error("Expected a unit page");
+      }
+      expect(flattenUnitDFS(ctx.unitRoot).map((n) => n.id)).toEqual([
+        "unit",
+        "intro",
+        "lesson",
+        "example",
+        "end",
+      ]);
+      expect(getPrevNextNodes(ctx.unitRoot, "intro").next).toBe(lesson);
+      expect(ctx.unitRoot.children[2].title).toBe("2. Original heading");
+      intro.title = "Updated introduction";
+      docs.set(intro.id, { ...intro, updatedAt: "2026-12-23T00:00:00Z" });
+    }
+  });
+
   it("flattens unit DFS with unit root at index 0 and computes prev/next and ancestors", () => {
     const unitRoot = makeNode("u", "Unit", [
       makeNode("a", "A", [makeNode("a1", "A1")]),

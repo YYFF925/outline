@@ -33,7 +33,7 @@
 ### 2.1 全局壳层与滚动容器
 - **视口锁定**：`#portal-app { display: flex; flex-direction: column; height: 100vh; overflow: hidden; }`
 - **Topbar（`48px`）**：`shrink-0`，底边框 `1px solid var(--border)`，背景 `var(--card)`。
-  - 左：Brand（`24×24px` 圆角 `6px` `F` 标识 + `14px semibold` `Fei Wiki`）→ 分隔线 → 横向滚动领域栏（每项 `h-8 px-2.5 rounded-md text-[13px]`，末尾 `+` 按钮 `22×22px`）。
+  - 左：Brand（`24×24px` 圆角 `6px` `F` 标识 + `14px semibold` `Fei Wiki`）→ 分隔线 → 横向滚动领域栏（每项 `h-8 px-2.5 rounded-md text-[15px] font-bold`，末尾 `+` 按钮 `22×22px`）。为便于扫读，所有领域名称使用 15px 字号和 700 字重（粗体）。选中和拖动时保持字号与字重不变，避免相邻按钮移位。按钮高度保持 32px，宽度不足时仍可横向滚动查看完整名称。
   - 右：搜索框（`<640px` 仅图标；`640~767px` `176px`；`>=768px` `224px` 含 `⌘K`）+ 头像按钮（`32×32px` 圆形）。
 - **Subbar（`44px`）**：`max-height: 44px`，背景 `var(--background)`，底边框 `1px solid var(--border)`，过渡 `max-height .2s ease, opacity .2s ease`。
   - **自动隐藏条件**（仅 `unit` / `draft` 视图监听 `#article`）：`scrollTop > lastScrollTop + 6 && scrollTop > 120` 时隐藏（`max-height: 0; opacity: 0; border-bottom-color: transparent`）；`scrollTop < lastScrollTop - 6` 时恢复；切换文档或草稿时重置为显示。
