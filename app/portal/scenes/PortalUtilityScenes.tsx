@@ -201,7 +201,7 @@ export const PortalArchiveScene = observer(function PortalArchiveScene() {
 
   React.useEffect(() => {
     void Promise.allSettled([
-      collections.fetchAllIfNeeded(),
+      collections.fetchAll.ifNeeded(),
       documents.fetchArchived({ limit: 100 }),
     ]);
   }, [collections, documents]);
@@ -348,7 +348,7 @@ export const PortalTrashScene = observer(function PortalTrashScene() {
 
   React.useEffect(() => {
     void Promise.allSettled([
-      collections.fetchAllIfNeeded(),
+      collections.fetchAll.ifNeeded(),
       documents.fetchDeleted({ limit: 100 }),
     ]);
   }, [collections, documents]);

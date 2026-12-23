@@ -55,7 +55,7 @@ export const MoveTargetModal = observer(function MoveTargetModal({
       return;
     }
 
-    void collections.fetchAllIfNeeded().then(() =>
+    void collections.fetchAll.ifNeeded().then(() =>
       Promise.all(
         collections.allActive.map(async (col) => {
           await col.fetchDocuments();

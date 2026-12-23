@@ -41,6 +41,8 @@ interface NotificationOption {
   title: string;
   /** The description for the option. */
   description: string;
+  /** Whether the option is shown. Defaults to true. */
+  visible?: boolean;
 }
 
 interface NotificationGroup {
@@ -93,6 +95,17 @@ function Notifications() {
           ),
         },
         {
+          events: [
+            NotificationEventType.AddOwnerToDocument,
+            NotificationEventType.AddOwnerToCollection,
+          ],
+          icon: <DocumentIcon />,
+          title: t("Made an owner"),
+          description: t(
+            "Receive a notification when you are made an owner of a document or collection"
+          ),
+        },
+        {
           events: [NotificationEventType.RequestDocumentAccess],
           icon: <CheckboxIcon checked />,
           title: t("Document access requested"),
@@ -114,6 +127,7 @@ function Notifications() {
           description: t(
             "Receive a notification whenever a new collection is created"
           ),
+          visible: !user.isGuest,
         },
         {
           events: [NotificationEventType.AddUserToCollection],
@@ -161,6 +175,7 @@ function Notifications() {
           description: t(
             "Receive a notification when someone mentions a group you are a member of in a document or comment"
           ),
+          visible: !user.isGuest,
         },
         {
           events: [NotificationEventType.ResolveComment],
@@ -194,6 +209,7 @@ function Notifications() {
           description: t(
             "Receive a notification when you are added to or removed from a group"
           ),
+          visible: !user.isGuest,
         },
         {
           events: [NotificationEventType.InviteAccepted],
@@ -202,6 +218,7 @@ function Notifications() {
           description: t(
             "Receive a notification when someone you invited creates an account"
           ),
+          visible: !user.isGuest,
         },
         {
           events: [NotificationEventType.ExportCompleted],
@@ -241,7 +258,12 @@ function Notifications() {
     },
   ];
 
-  const visibleGroups = groups.filter((group) => group.visible !== false);
+  const visibleGroups = groups
+    .filter((group) => group.visible !== false)
+    .map((group) => ({
+      ...group,
+      options: group.options.filter((option) => option.visible !== false),
+    }));
   const visibleEvents = visibleGroups.flatMap((group) =>
     group.options.flatMap((option) => option.events)
   );

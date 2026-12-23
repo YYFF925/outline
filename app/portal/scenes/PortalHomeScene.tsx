@@ -40,8 +40,8 @@ export const PortalHomeScene = observer(function PortalHomeScene() {
   React.useEffect(() => {
     let active = true;
     void Promise.allSettled([
-      collections
-        .fetchAllIfNeeded()
+      collections.fetchAll
+        .ifNeeded()
         .then(() =>
           Promise.allSettled(
             collections.allActive.map((col) => col.fetchDocuments())

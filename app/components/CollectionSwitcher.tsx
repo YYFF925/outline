@@ -54,7 +54,7 @@ function CollectionSwitcher({ showCreate = true, variant = "page" }: Props) {
   }, [collections]);
 
   useEffect(() => {
-    void collections.fetchAllIfNeeded();
+    void collections.fetchAll.ifNeeded();
   }, [collections]);
 
   useEffect(() => {

@@ -1,5 +1,5 @@
-import * as DropdownMenu from "@radix-ui/react-dropdown-menu";
-import * as ContextMenu from "@radix-ui/react-context-menu";
+import * as DropdownMenu from "radix-ui/dropdown-menu";
+import * as ContextMenu from "radix-ui/context-menu";
 import * as React from "react";
 import styled, { css } from "styled-components";
 

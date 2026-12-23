@@ -1,9 +1,10 @@
+import { difference } from "es-toolkit";
 import type { DocumentPreferences, TextEditMode } from "@shared/types";
 import { DocumentConflictError, ValidationError } from "@server/errors";
 import { Document } from "@server/models";
 import { DocumentHelper } from "@server/models/helpers/DocumentHelper";
 import { TextHelper } from "@server/models/helpers/TextHelper";
-import type { APIContext } from "@server/types";
+import type { Context } from "@server/types";
 
 type Props = {
   /** The existing document */
@@ -40,6 +41,8 @@ type Props = {
   collectionId?: string | null;
   /** The reason the document is archived or deleted. */
   deprecatedReason?: string | null;
+  /** The IDs of the users that own the document */
+  ownerIds?: string[];
 };
 
 /**
@@ -50,7 +53,7 @@ type Props = {
  * @returns Document The updated document
  */
 export default async function documentUpdater(
-  ctx: APIContext,
+  ctx: Context,
   {
     document,
     title,
@@ -69,11 +72,19 @@ export default async function documentUpdater(
     publish,
     collectionId,
     deprecatedReason,
+    ownerIds,
   }: Props
 ): Promise<Document> {
-  const { user } = ctx.state.auth;
-  const { transaction } = ctx.state;
+  const { user } = ctx.auth;
+  const { transaction } = ctx;
+  await Document.lockForStructureChange(document, transaction);
+
   const cId = collectionId || document.collectionId;
+  const previousOwnerIds = document.ownerIds ?? [];
+
+  if (ownerIds) {
+    await document.setOwnerIds(ctx, ownerIds);
+  }
 
   document.fill({
     title: title?.trim(),
@@ -109,7 +120,7 @@ export default async function documentUpdater(
   // predicate, so a document modified since that revision matches no row.
   if (transaction) {
     const locked = await Document.unscoped().findOne({
-      attributes: ["id"],
+      attributes: ["id", "stateGeneration"],
       where: {
         id: document.id,
         ...(lastRevision !== undefined && { revisionCount: lastRevision }),
@@ -121,6 +132,16 @@ export default async function documentUpdater(
 
     if (!locked && lastRevision !== undefined) {
       throw DocumentConflictError();
+    }
+
+    // The text was applied to state read before the lock, which must not be
+    // saved over state of a later generation.
+    if (
+      locked &&
+      text !== undefined &&
+      locked.stateGeneration !== document.stateGeneration
+    ) {
+      throw DocumentConflictError("Document was modified during the update");
     }
   }
 
@@ -152,14 +173,19 @@ export default async function documentUpdater(
     await document.saveWithCtx(ctx);
   }
 
+  if (document.ownerIds !== previousOwnerIds) {
+    await document.grantOwnerAccess(
+      ctx,
+      difference(document.ownerIds, previousOwnerIds)
+    );
+  }
+
   // Publishing can move the document to another collection, and the save
   // hooks can attach a collection that has no membership data. Reload in
   // those cases so that policies stay accurate.
   if (publish || document.collection !== collection) {
-    return await Document.findByPk(document.id, {
-      userId: user.id,
+    return await Document.findByPkWithCtx(ctx, document.id, {
       rejectOnEmpty: true,
-      transaction,
     });
   }
 

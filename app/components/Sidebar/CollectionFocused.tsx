@@ -75,7 +75,7 @@ function CollectionFocusedSidebar() {
   }, [history]);
 
   useEffect(() => {
-    void collections.fetchAllIfNeeded();
+    void collections.fetchAll.ifNeeded();
 
     if (!user.isViewer) {
       void documents.fetchDrafts();
@@ -92,7 +92,7 @@ function CollectionFocusedSidebar() {
   const sidebarContext = collection?.isPersonal ? "personal" : "collections";
 
   return (
-    <Sidebar hidden={!ui.readyToShow}>
+    <Sidebar>
       <DragActiveProvider>
         <DragPlaceholder />
 
@@ -155,7 +155,7 @@ function CollectionFocusedSidebar() {
               <SidebarContext.Provider value={sidebarContext}>
                 {collection ? (
                   <CollectionTree collection={collection} />
-                ) : collections.isLoaded ? (
+                ) : collections.fetchAll.query().isSettled ? (
                   <Section>
                     {can.createCollection ? (
                       <SidebarAction action={createCollection} depth={0} />

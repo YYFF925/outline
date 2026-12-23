@@ -67,8 +67,8 @@ export const PortalShell = observer(function PortalShell({
   // Pre-hydrate sidebar/topbar counts, collection trees, and home lists silently on shell mount.
   React.useEffect(() => {
     void Promise.allSettled([
-      collections
-        .fetchAllIfNeeded()
+      collections.fetchAll
+        .ifNeeded()
         .then(() =>
           Promise.allSettled(
             collections.allActive.map((col) => col.fetchDocuments())

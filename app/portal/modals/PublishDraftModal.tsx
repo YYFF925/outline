@@ -58,7 +58,7 @@ export const PublishDraftModal = observer(function PublishDraftModal({
     const loadAll = async () => {
       setLoadingTargets(true);
       try {
-        await collections.fetchAllIfNeeded();
+        await collections.fetchAll.ifNeeded();
         await Promise.all(
           collections.allActive.map(async (col) => {
             await col.fetchDocuments();

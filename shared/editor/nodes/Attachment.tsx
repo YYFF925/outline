@@ -9,6 +9,7 @@ import type { Command } from "prosemirror-state";
 import { NodeSelection } from "prosemirror-state";
 import { Trans } from "react-i18next";
 import type { Primitive } from "utility-types";
+import { isTouchDevice } from "../../utils/browser";
 import { bytesToHumanReadable, getEventFiles } from "../../utils/files";
 import { sanitizeUrl } from "../../utils/urls";
 import insertFiles from "../commands/insertFiles";
@@ -74,7 +75,7 @@ export default class Attachment extends Node {
           tag: "a.attachment",
           getAttrs: (dom: HTMLAnchorElement) => ({
             id: dom.id,
-            title: dom.innerText,
+            title: dom.textContent ?? "",
             href: dom.getAttribute("href"),
             size: parseInt(dom.dataset.size || "0", 10),
           }),
@@ -149,7 +150,11 @@ export default class Attachment extends Node {
         </>
       );
 
-    return node.attrs.preview && !embedsDisabled && isPDFAttachment(node) ? (
+    // Mobile browsers do not render inline PDFs fully, so link to the native viewer.
+    return node.attrs.preview &&
+      !embedsDisabled &&
+      !isTouchDevice() &&
+      isPDFAttachment(node) ? (
       <PdfViewer
         icon={<FileExtension title={node.attrs.title} />}
         title={node.attrs.title}
@@ -307,11 +312,10 @@ export default class Attachment extends Node {
   }
 
   toMarkdown(state: MarkdownSerializerState, node: ProsemirrorNode) {
-    state.ensureNewLine();
-    state.write(
-      `[${node.attrs.title} ${node.attrs.size}](${node.attrs.href})\n\n`
-    );
-    state.ensureNewLine();
+    // Separate writes, so that a list or quote delimiter also prefixes the opener.
+    state.write("\n");
+    state.write(`[${node.attrs.title} ${node.attrs.size}](${node.attrs.href})`);
+    state.closeBlock(node);
   }
 
   parseMarkdown() {

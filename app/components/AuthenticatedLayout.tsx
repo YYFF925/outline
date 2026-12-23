@@ -12,6 +12,7 @@ import history from "~/utils/history";
 import { homePath } from "~/utils/routeHelpers";
 import { DocumentContextProvider } from "./DocumentContext";
 import { PortalContext } from "./Portal";
+import Presentation from "./Presentation";
 
 interface Props {
   children?: React.ReactNode;
@@ -56,6 +57,7 @@ const AuthenticatedLayout: React.FC<Props> = ({ children }: Props) => {
           <DragAndDropProvider>
             <LayoutHost ref={setLayoutElement}>
               <PortalShell>{children}</PortalShell>
+              <Presentation />
             </LayoutHost>
           </DragAndDropProvider>
         </PortalContext.Provider>
